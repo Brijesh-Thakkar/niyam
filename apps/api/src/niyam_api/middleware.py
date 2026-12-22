@@ -1,7 +1,9 @@
 """What happens to every request before it reaches a route."""
 
+import logging
 from collections.abc import MutableMapping, Sequence
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Any
 from uuid import uuid4
 
@@ -12,6 +14,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from niyam_api.access import needs_signature
 from niyam_api.database import Database, DatabaseUnavailableError
 from niyam_api.errors import error_response
+from niyam_api.logs import REQUESTS, describe_error
 from niyam_api.signing import Refusal, RequestParts, SignatureError, verify
 from niyam_core.clock import Clock
 
@@ -36,7 +39,7 @@ def context_of(scope: MutableMapping[str, Any]) -> RequestContext:
 
 
 class RequestContextMiddleware:
-    """Gives each request an ID, and turns an unexpected exception into a plain 500."""
+    """Gives each request an ID and a log line, and turns an unexpected exception into a 500."""
 
     def __init__(self, app: ASGIApp) -> None:
         """Wrap ``app``. This must be the outermost middleware."""
@@ -64,6 +67,7 @@ class RequestContextMiddleware:
                 MutableHeaders(scope=message)["x-request-id"] = context.request_id
             await send(message)
 
+        started = perf_counter()
         try:
             await self.app(scope, receive, send_with_id)
         except Exception as error:
@@ -71,6 +75,27 @@ class RequestContextMiddleware:
             if status is not None:
                 raise  # the response has started, so the server has to cut it off
             await error_response(500, context.request_id)(scope, receive, send_with_id)
+        finally:
+            _log(scope, context, status, perf_counter() - started)
+
+
+def _log(scope: Scope, context: RequestContext, status: int | None, seconds: float) -> None:
+    # The template, such as /answers/{id}, and never the address that was asked for: a caller can
+    # put anything in that. A refused request never reaches a route, so it has no template.
+    route = scope.get("route")
+    fields: dict[str, object] = {
+        "request_id": context.request_id,
+        "method": scope["method"] if route else None,
+        "route": getattr(route, "path", None),
+        "status": status,
+        "ms": round(seconds * 1000, 1),
+    }
+    if context.refusal:
+        fields["refusal"] = context.refusal.value
+    if context.error:
+        fields |= describe_error(context.error)
+    level = logging.ERROR if context.error else logging.INFO
+    REQUESTS.log(level, "request", extra={"fields": fields})
 
 
 class SignedRequestMiddleware:
