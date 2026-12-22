@@ -1,0 +1,27 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "niyam",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-08",
+
+  // Static files come first, except under /api/. An address that matches no file also reaches
+  // the Worker, which answers 404.
+  "assets": {
+    "directory": "../web/dist",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // The site is on workers.dev. Preview URLs would be more public addresses to protect.
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Request logs would hold visitors' addresses and paths.
+  "observability": { "enabled": false },
+  "logpush": false,
+  "send_metrics": false,
+
+  // A deployment also needs API_ORIGIN, the https address of the API. Add it here once it exists.
+  // Never add EDGE_SIGNING_KEY or LOCAL_DEVELOPMENT: the first is a secret, and the second
+  // weakens two checks.
+  "secrets": { "required": ["EDGE_SIGNING_KEY"] }
+}

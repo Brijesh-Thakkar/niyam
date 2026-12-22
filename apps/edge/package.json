@@ -1,0 +1,16 @@
+{
+  "name": "@niyam/edge",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./meta": "./src/meta.ts",
+    "./security-headers": "./src/security-headers.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@cloudflare/workers-types": "5.20261208.1",
+    "wrangler": "4.173.1"
+  }
+}

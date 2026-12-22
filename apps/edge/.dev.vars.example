@@ -1,0 +1,5 @@
+# Only for running wrangler by hand. `make dev` doesn't need this file: it makes a new key itself.
+# Copy it to .dev.vars, which git ignores. The Worker refuses to sign with this placeholder.
+# Use the same key as the API. Make one with:
+#   python3 -c "import secrets; print(secrets.token_hex(32))"
+EDGE_SIGNING_KEY=deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef

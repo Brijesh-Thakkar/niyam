@@ -11,7 +11,7 @@ PRD 11.6 blocks a release for any of these:
 
 An exception needs a written reason and an expiry date in this table. The maintainer approves it in a pull request. After the expiry date, the finding blocks releases again.
 
-CI is stricter for dependencies: any known vulnerability in `uv.lock` fails the pull request, whatever its severity.
+CI is stricter for dependencies: any known vulnerability in `uv.lock` or `package-lock.json` fails the pull request, whatever its severity.
 
 | Finding | Reason | Owner | Expiry date |
 |---|---|---|---|
