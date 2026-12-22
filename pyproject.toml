@@ -70,7 +70,8 @@ cache_dir = ".cache/pytest"
 
 [tool.coverage.run]
 branch = true
-source_pkgs = ["niyam_api", "niyam_core"]
+# Folders, not packages: Alembic loads migrations by path, not by import.
+source_dirs = ["apps/api/src", "packages/core/src"]
 
 [tool.coverage.report]
 fail_under = 85  # PRD 16, "Test expectations"
