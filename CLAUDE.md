@@ -42,10 +42,13 @@ Anything else, including an error or empty output, is GUARD OFF. Stop and show t
 
 ## Commit rule
 
+- Work on a branch, merge by pull request with a merge commit, never squash.
 - Commit after every smallest complete change: one file, one function with its tests, or one config change. Never batch unrelated changes.
 - Stage files by name. Never use `git add .` or `git add -A`.
 - Before each commit, run `git diff --cached --name-only` and check that it lists only files you meant to commit.
 - `make check` must pass before every commit. Put a function and its tests in the same commit so no commit is broken.
+- The pre-commit hook scans staged changes for secrets. Never bypass it with `--no-verify`.
+- If gitleaks, zizmor or OSV-Scanner reports something, fix the cause. Never add an ignore rule or an exception without asking.
 - Conventional commit messages. Never amend, squash, rebase or force.
 
 **Sandbox placeholders.** Files such as `.bashrc`, `.gitconfig`, `.gitmodules`, `.idea`, `.vscode`, `.mcp.json` and `.zshrc` appear in `git status` inside the sandbox. Never stage, edit, delete or add them to `.gitignore`. If you need to create a file with one of those names, stop and ask. To check for a clean tree, use `git status --short --untracked-files=no`, and list any untracked file that isn't a placeholder.
@@ -59,9 +62,12 @@ make lint     # Ruff lint
 make types    # mypy strict
 make test     # pytest with branch coverage
 make check    # lint, format check, types and tests; never changes files
+make secrets  # scan the full git history with gitleaks
+make workflows  # scan .github with zizmor, offline
+make audit    # both security scans
 ```
 
-The Makefile uses `.cache/bin/uv` if it exists, otherwise `uv` on PATH. Caches and Python stay in `.cache/`, which git ignores.
+The Makefile uses uv and gitleaks from `.cache/bin/` if they exist, otherwise from PATH. Caches and Python stay in `.cache/`, which git ignores.
 
 ## Coding rules
 
