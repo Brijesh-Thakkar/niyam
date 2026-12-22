@@ -7,10 +7,9 @@ from threading import Barrier
 
 import pytest
 from sqlalchemy import create_engine, text
-from sqlalchemy.exc import OperationalError
 
 from local_postgres import DatabaseUrls
-from niyam_api.database import Database, connection_url
+from niyam_api.database import Database, DatabaseUnavailableError, connection_url
 
 NOW = datetime(2027, 3, 31, 18, 30, tzinfo=UTC)
 LATER = NOW + timedelta(minutes=3)
@@ -83,10 +82,19 @@ def test_slow_statements_are_stopped(api_database: Database) -> None:
     with api_database.transaction() as connection:
         assert connection.scalar(text("SHOW statement_timeout")) == "3s"
 
-    with api_database.transaction() as connection:
+    with (  # noqa: PT012 - the error leaves through the transaction
+        pytest.raises(DatabaseUnavailableError),
+        api_database.transaction() as connection,
+    ):
         connection.execute(text("SET LOCAL statement_timeout = '50ms'"))
-        with pytest.raises(OperationalError, match="statement timeout"):
-            connection.execute(text("SELECT pg_sleep(5)"))
+        connection.execute(text("SELECT pg_sleep(5)"))
+
+
+def test_an_unreachable_database_is_reported() -> None:
+    stopped = Database("postgresql://niyam_api@/n?host=/nonexistent")
+
+    with pytest.raises(DatabaseUnavailableError):
+        stopped.ping()
 
 
 def test_a_nonce_works_once(api_database: Database) -> None:

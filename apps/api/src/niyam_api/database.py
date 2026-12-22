@@ -5,7 +5,8 @@ from contextlib import contextmanager
 from datetime import datetime
 
 from sqlalchemy import URL, Connection, create_engine, event, make_url, text
-from sqlalchemy.exc import ArgumentError
+from sqlalchemy.exc import ArgumentError, InterfaceError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 # These can send a connection somewhere other than the host in the URL.
@@ -16,6 +17,10 @@ INSERT_NONCE = text(
     " ON CONFLICT DO NOTHING"
 )
 DELETE_EXPIRED_NONCES = text("DELETE FROM request_nonces WHERE expires_at < :now")
+
+
+class DatabaseUnavailableError(Exception):
+    """The database didn't answer in time, or can't be reached."""
 
 
 def connection_url(url: str) -> URL:
@@ -67,12 +72,18 @@ class Database:
 
     @contextmanager
     def transaction(self) -> Iterator[Connection]:
-        """Run statements in one transaction, each limited to 3 seconds."""
-        with self._engine.begin() as connection:
-            yield connection
+        """Run statements in one transaction, each limited to 3 seconds.
+
+        Raise ``DatabaseUnavailableError`` if the database can't be reached or takes too long.
+        """
+        try:
+            with self._engine.begin() as connection:
+                yield connection
+        except (InterfaceError, OperationalError, PoolTimeoutError) as error:
+            raise DatabaseUnavailableError from error
 
     def ping(self) -> None:
-        """Raise an error unless the database answers."""
+        """Raise ``DatabaseUnavailableError`` unless the database answers."""
         with self.transaction() as connection:
             connection.execute(text("SELECT 1"))
 
