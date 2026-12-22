@@ -9,5 +9,21 @@
   "workspaces": [
     "apps/edge",
     "apps/web"
-  ]
+  ],
+  "scripts": {
+    "format": "prettier --write '[!.]*.{ts,mjs,json,jsonc}' .prettierrc.json 'apps/{edge,web}/**/*.{ts,tsx,css,html,json,jsonc}'",
+    "format:check": "prettier --check '[!.]*.{ts,mjs,json,jsonc}' .prettierrc.json 'apps/{edge,web}/**/*.{ts,tsx,css,html,json,jsonc}'",
+    "lint": "eslint --max-warnings 0 .",
+    "types": "tsc"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "@vitest/coverage-istanbul": "5.1.2",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
 }
