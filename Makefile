@@ -31,7 +31,7 @@ RUN := $(UV) run --locked --all-packages
 .PHONY: setup setup-python setup-web fmt lint format-check types test \
 	web-lint web-format-check web-types web-test check secrets workflows audit \
 	api-demo web-build site-demo dev \
-	production-database cloudflare-login cloudflare-logout deploy-edge
+	production-database cloudflare-login cloudflare-logout deploy-edge smoke
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -110,3 +110,6 @@ cloudflare-logout: ## Take that right away again
 # make passes API_ORIGIN and DRY_RUN on as environment variables, so no shell reads them.
 deploy-edge: web-build ## Deploy the site: API_ORIGIN=https://..., and DRY_RUN=1 to only check
 	@$(RUN) python apps/api/devtools/edge.py deploy
+
+smoke: web-build ## Check the live site: SITE=https://... API=https://...
+	@$(RUN) python apps/api/devtools/smoke.py
