@@ -29,7 +29,7 @@ RUN := $(UV) run --locked --all-packages
 
 .DEFAULT_GOAL := check
 .PHONY: setup setup-python setup-web fmt lint format-check types test \
-	web-lint web-format-check web-types check secrets workflows audit api-demo
+	web-lint web-format-check web-types web-test check secrets workflows audit api-demo
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -67,8 +67,11 @@ web-format-check:
 web-types:
 	$(NPM) run --silent types
 
+web-test:
+	$(NPM) run --silent test
+
 # Everything that must pass before a commit. It never changes files.
-check: lint format-check types test web-lint web-format-check web-types
+check: lint format-check types test web-lint web-format-check web-types web-test
 
 secrets: ## Scan the full git history for secrets
 	$(GITLEAKS) git --redact --verbose --no-banner $(REPO)

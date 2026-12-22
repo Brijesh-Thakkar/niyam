@@ -14,7 +14,8 @@
     "format": "prettier --write '[!.]*.{ts,mjs,json,jsonc}' .prettierrc.json 'apps/{edge,web}/**/*.{ts,tsx,css,html,json,jsonc}'",
     "format:check": "prettier --check '[!.]*.{ts,mjs,json,jsonc}' .prettierrc.json 'apps/{edge,web}/**/*.{ts,tsx,css,html,json,jsonc}'",
     "lint": "eslint --max-warnings 0 .",
-    "types": "tsc"
+    "types": "tsc && tsc -p apps/edge",
+    "test": "vitest run --coverage"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
