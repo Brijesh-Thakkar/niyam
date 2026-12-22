@@ -48,15 +48,27 @@ uv run python -m niyam_api                                       # as the API ro
 
 The first migration creates the `niyam_api` role without a password. Give it one, and the right to sign in, before you start the API. The API refuses to start if a secret is missing or weak.
 
+## Deploy the site
+
+Follow [the runbook](docs/runbooks/first-deployment.md). These commands are for the builder only, and need `NIYAM_SECRETS_FILE`, the path of a private file outside this repository:
+
+```bash
+make production-database                           # prepare the production database
+make cloudflare-login                              # and make cloudflare-logout
+make deploy-edge API_ORIGIN=https://... DRY_RUN=1  # without DRY_RUN=1, it deploys
+make smoke SITE=https://... API=https://...        # check the live site
+```
+
 ### Before the first deployment
 
-These haven't been tested yet:
+The code for these exists, but nothing has been deployed, so they haven't been tested on the real services:
 
-- [ ] **Certificates in a slim container.** The API checks a remote database's certificate against the system's certificate store. A slim image may not have one where the driver looks. Connect to the real database from the real image. If it fails, set `SSL_CERT_FILE`, or add `sslrootcert` to `DATABASE_URL`.
-- [ ] **Encoded paths through Render.** A signature covers the path exactly as it was sent. Send a signed request with `%2F` and `%28` in its path through Render, and check that the API accepts the signature. A 401 with `bad_signature` in the log means a proxy changed the path.
-- [ ] **The API's database role.** After the first migration, give `niyam_api` a strong password and the right to sign in: `ALTER ROLE niyam_api LOGIN PASSWORD '...'`. Then check that the API starts with that role, not with the owner's.
-- [ ] **The Worker's settings.** Add `API_ORIGIN`, the API's https address, to `apps/edge/wrangler.jsonc`. Set `EDGE_SIGNING_KEY` with `wrangler secret put`, to the same value as the API's. Never set `LOCAL_DEVELOPMENT` there.
-- [ ] **Security headers on Cloudflare.** Check that the page and `/api/v1/meta` both send them from the real address.
+- [ ] **The image.** Only CI builds it. The `container` job must pass on `main`.
+- [ ] **Certificates in a slim container.** The image sets `SSL_CERT_FILE`, and CI checks that the certificates load. Render must still connect to the real database.
+- [ ] **The API's database role.** `make production-database` sets it up, and proves that it can't create a table.
+- [ ] **The Worker's settings.** `make deploy-edge` sets `API_ORIGIN` and `EDGE_SIGNING_KEY`. Never set `LOCAL_DEVELOPMENT` there.
+- [ ] **Encoded paths through Render.** `make smoke` sends a signed request with `%2F` and `%28` in its path. A 401 means that a proxy may have changed the path.
+- [ ] **Security headers on Cloudflare.** `make smoke` checks them on the page and on `/api/v1/meta`.
 - [ ] **A sleeping API.** Let the API fall asleep, open the page, and check that it goes from "waking up" to "working" within 90 seconds.
 
 ## Licence

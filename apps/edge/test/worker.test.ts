@@ -6,7 +6,14 @@ import { signedHeaders } from "../src/signing.ts";
 import worker, { createHandler } from "../src/worker.ts";
 
 const KEY = crypto.getRandomValues(new Uint8Array(32));
-const ENV: Env = { EDGE_SIGNING_KEY: KEY.toHex(), API_ORIGIN: "https://api.example" };
+/** Cloudflare's rate limiter, always under the limit. */
+const UNDER = { limit: () => Promise.resolve({ success: true }) };
+const OVER = { limit: () => Promise.resolve({ success: false }) };
+const ENV: Env = {
+  EDGE_SIGNING_KEY: KEY.toHex(),
+  API_ORIGIN: "https://api.example",
+  VISITOR_LIMIT: UNDER,
+};
 const NOW = Date.UTC(2026, 11, 23, 6, 30);
 const META = { service: "niyam-api", today_ist: "2026-12-23", database: "ok", release: null };
 const API_REQUEST_ID = "ab".repeat(16);
@@ -230,6 +237,42 @@ describe("the visitor's address", () => {
   });
 });
 
+describe("the rate limit", () => {
+  it("counts each visitor by address", async () => {
+    const limit = vi.fn(UNDER.limit);
+    const response = await visit("/api/v1/meta", { env: { ...ENV, VISITOR_LIMIT: { limit } } });
+    expect(response.status).toBe(200);
+    expect(limit.mock.calls).toEqual([[{ key: VISITOR_IP }]]);
+  });
+
+  it("refuses a visitor who is over it, without asking the API", async () => {
+    const response = await visit("/api/v1/meta", { env: { ...ENV, VISITOR_LIMIT: OVER } });
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("60");
+    expect(await errorCode(response)).toBe("too_many_requests");
+    expect(sent).toEqual([]);
+    expect(logs.join()).toContain("rate_limited");
+    expect(logs.join()).not.toContain(VISITOR_IP);
+  });
+
+  it.each([
+    ["is missing", undefined, "rate_limit_missing"],
+    ["fails", { limit: () => Promise.reject(new Error("secret detail")) }, "rate_limit_failed"],
+  ])("refuses everyone if it %s", async (_, limiter, reason) => {
+    const response = await visit("/api/v1/meta", { env: { ...ENV, VISITOR_LIMIT: limiter } });
+    expect(response.status).toBe(503);
+    expect(await errorCode(response)).toBe("unavailable");
+    expect(sent).toEqual([]);
+    expect(logs.join()).toContain(reason);
+    expect(logs.join()).not.toContain("secret detail");
+  });
+
+  it("can be missing in local development", async () => {
+    const env = { ...ENV, VISITOR_LIMIT: undefined, LOCAL_DEVELOPMENT: "true" };
+    expect((await visit("/api/v1/meta", { env })).status).toBe(200);
+  });
+});
+
 describe("bad settings", () => {
   it.each([
     [{ ...ENV, EDGE_SIGNING_KEY: undefined }, "signing_key_missing"],
@@ -320,6 +363,7 @@ describe("headers of every response", () => {
     ["200", ["/api/v1/meta", { api: () => metaResponse(META, { headers: bad }) }]],
     ["404", ["/api/other"]],
     ["404 outside /api/", ["/readyz"]],
+    ["429", ["/api/v1/meta", { env: { ...ENV, VISITOR_LIMIT: OVER } }]],
     ["405", [visitor("/api/v1/meta", { method: "POST" })]],
     ["502", ["/api/v1/meta", { api: () => metaResponse({}, { headers: bad }) }]],
     ["503", ["/api/v1/meta", { api: () => new Response(null, { status: 503, headers: bad }) }]],

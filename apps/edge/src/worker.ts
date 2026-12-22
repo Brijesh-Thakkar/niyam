@@ -7,6 +7,8 @@ import { type Env, loadSettings, type Settings, SettingsError } from "./settings
 const META_PATH = "/api/v1/meta";
 const TIMEOUT_MS = 10_000;
 const RETRY_AFTER_SECONDS = "5";
+/** The period of the rate limit in wrangler.jsonc. After it, a visitor is under the limit again. */
+const LIMIT_PERIOD_SECONDS = "60";
 /** An IPv6 address written in full, with an IPv4 address at its end. */
 const MAX_ADDRESS_LENGTH = 45;
 
@@ -15,6 +17,7 @@ const ERRORS = {
   bad_request: [400, "The request is not valid."],
   not_found: [404, "Nothing was found at this address."],
   method_not_allowed: [405, "This address does not accept this method."],
+  too_many_requests: [429, "There were too many requests from this address."],
   bad_gateway: [502, "The service gave an answer that could not be used."],
   waking: [503, "The service is waking up. This can take about a minute."],
   unavailable: [503, "The service is not available right now."],
@@ -46,8 +49,36 @@ export function createHandler(dependencies: Dependencies) {
       return failure("bad_request", requestId);
     }
 
+    const refusal = await checkRateLimit(env, settings, clientIp);
+    if (refusal !== undefined) {
+      log(refusal, requestId);
+      return refusal === "rate_limited"
+        ? failure("too_many_requests", requestId, { "Retry-After": LIMIT_PERIOD_SECONDS })
+        : failure("unavailable", requestId);
+    }
+
     return respond(await fetchMeta(settings, clientIp, META_PATH, dependencies), requestId);
   };
+}
+
+/**
+ * Return why this visitor must not reach the API, or `undefined` if they may.
+ *
+ * This is only a rough first filter. Cloudflare counts separately in each of its locations, and
+ * not exactly. The exact limits will be in the database, and come later (SEC-26).
+ */
+async function checkRateLimit(
+  env: Env,
+  settings: Settings,
+  clientIp: string,
+): Promise<"rate_limited" | "rate_limit_missing" | "rate_limit_failed" | undefined> {
+  if (!env.VISITOR_LIMIT) return settings.isLocal ? undefined : "rate_limit_missing";
+  try {
+    const { success } = await env.VISITOR_LIMIT.limit({ key: clientIp });
+    return success ? undefined : "rate_limited";
+  } catch {
+    return "rate_limit_failed";
+  }
 }
 
 /** The address Cloudflare saw. A visitor can't set this header: Cloudflare replaces it. */

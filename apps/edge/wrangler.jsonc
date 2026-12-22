@@ -20,8 +20,14 @@
   "logpush": false,
   "send_metrics": false,
 
-  // A deployment also needs API_ORIGIN, the https address of the API. Add it here once it exists.
-  // Never add EDGE_SIGNING_KEY or LOCAL_DEVELOPMENT: the first is a secret, and the second
-  // weakens two checks.
+  // A rough first filter: each visitor's address may ask for /api/ 30 times in 60 seconds. The ID
+  // only has to differ from other rate limits in the same Cloudflare account.
+  "ratelimits": [
+    { "name": "VISITOR_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
+  ],
+
+  // `make deploy-edge` adds API_ORIGIN, the https address of the API, and EDGE_SIGNING_KEY.
+  // Never add EDGE_SIGNING_KEY or LOCAL_DEVELOPMENT here: the first is a secret, and the second
+  // weakens three checks.
   "secrets": { "required": ["EDGE_SIGNING_KEY"] }
 }

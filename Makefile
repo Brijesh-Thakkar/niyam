@@ -30,7 +30,8 @@ RUN := $(UV) run --locked --all-packages
 .DEFAULT_GOAL := check
 .PHONY: setup setup-python setup-web fmt lint format-check types test \
 	web-lint web-format-check web-types web-test check secrets workflows audit \
-	api-demo web-build site-demo dev
+	api-demo web-build site-demo dev \
+	production-database cloudflare-login cloudflare-logout deploy-edge smoke
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -93,3 +94,22 @@ site-demo: web-build ## Run the page, Worker, API and Postgres for a moment, and
 
 dev: web-build ## Run the same programs at http://127.0.0.1:8787 until Ctrl-C
 	$(RUN) python apps/api/devtools/dev.py
+
+# The next commands are for the builder only. They need NIYAM_SECRETS_FILE, the path of a file
+# outside this repository. See docs/runbooks/first-deployment.md.
+
+production-database: ## Prepare the production database, in your own terminal
+	@$(RUN) python apps/api/devtools/production_database.py
+
+cloudflare-login: ## Let this repository's wrangler deploy to your Cloudflare account
+	@$(RUN) python apps/api/devtools/edge.py login
+
+cloudflare-logout: ## Take that right away again
+	@$(RUN) python apps/api/devtools/edge.py logout
+
+# make passes API_ORIGIN and DRY_RUN on as environment variables, so no shell reads them.
+deploy-edge: web-build ## Deploy the site: API_ORIGIN=https://..., and DRY_RUN=1 to only check
+	@$(RUN) python apps/api/devtools/edge.py deploy
+
+smoke: web-build ## Check the live site: SITE=https://... API=https://...
+	@$(RUN) python apps/api/devtools/smoke.py

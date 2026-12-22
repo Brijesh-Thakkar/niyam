@@ -7,8 +7,15 @@ export interface Env {
   /** A secret, shared with the API. */
   EDGE_SIGNING_KEY?: string | undefined;
   API_ORIGIN?: string | undefined;
+  /** Cloudflare's rate limiter, set up in wrangler.jsonc. */
+  VISITOR_LIMIT?: RateLimiter | undefined;
   /** "true" only in local development. Never set it in wrangler.jsonc. */
   LOCAL_DEVELOPMENT?: string | undefined;
+}
+
+/** The part of Cloudflare's rate limiting binding that we use. */
+export interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
 export interface Settings {

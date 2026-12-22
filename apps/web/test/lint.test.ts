@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { ESLint } from "eslint";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+
+// The first test loads ESLint and TypeScript, which can take many seconds on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 
 const root = `${import.meta.dirname}/../../..`;
 

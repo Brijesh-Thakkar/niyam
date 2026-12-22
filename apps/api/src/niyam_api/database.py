@@ -66,7 +66,12 @@ class Database:
             pool_timeout=3,
             pool_pre_ping=True,  # the hosted database sleeps and drops idle connections
             hide_parameters=True,
-            connect_args={"connect_timeout": 5},
+            connect_args={
+                "connect_timeout": 5,
+                # Prepared statements belong to one server connection. Neon's pooler can use a
+                # different one for each transaction.
+                "prepare_threshold": None,
+            },
         )
         event.listen(self._engine, "begin", _limit_statements)
 

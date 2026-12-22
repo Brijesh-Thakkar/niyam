@@ -21,7 +21,10 @@ Niyam answers questions about Reserve Bank of India (RBI) rules. Every sentence 
 pwd; git status --short; git log --oneline
 echo "HOME:"; findmnt -no TARGET,FSTYPE,VFS-OPTIONS -T "$HOME"
 echo "REAL WRITABLE LOCATIONS:"
-findmnt -rn -o TARGET,FSTYPE,VFS-OPTIONS | awk '$3 ~ /^rw/ && $2 !~ /^(tmpfs|ramfs|proc|sysfs|devtmpfs|devpts|mqueue|cgroup2?|autofs)$/ {print "WRITABLE:", $1, $2}'
+findmnt -rn -o TARGET,FSTYPE,VFS-OPTIONS | awk '$3 ~ /^rw/ && $2 !~ /^(tmpfs|ramfs|proc|sysfs|devtmpfs|devpts|mqueue|cgroup2?|autofs|nsfs)$/ {print $1, $2}' | sort -u | while read -r target type; do
+  case "$target" in /var/lib/docker/*) [ -x /var/lib/docker ] || continue ;; esac
+  echo "WRITABLE: $target $type"
+done
 ```
 
 It is GUARD ON only if all of these are true:
@@ -31,6 +34,8 @@ It is GUARD ON only if all of these are true:
 - There is at least one WRITABLE line, and every one is `/home/brijesh-thakkar/niyam`, a path inside it, or exactly `/home/brijesh-thakkar/.claude/tmp/claude-1000`.
 
 Anything else, including an error or empty output, is GUARD OFF. Stop and show the output.
+
+Other projects' containers may be running. The command skips `nsfs`, which holds no files, and mounts under `/var/lib/docker` while that folder can't be entered. Never use, stop or inspect those containers.
 
 ## Hard boundary
 
@@ -50,6 +55,7 @@ Anything else, including an error or empty output, is GUARD OFF. Stop and show t
 - The pre-commit hook scans staged changes for secrets. Never bypass it with `--no-verify`.
 - If gitleaks, zizmor or OSV-Scanner reports something, fix the cause. Never add an ignore rule or an exception without asking.
 - Conventional commit messages. Never amend, squash, rebase or force.
+- No commit message or pull request text may contain a `Co-Authored-By` line, a "Generated with" line, or any mention of Claude as an author.
 
 **Sandbox placeholders.** Files such as `.bashrc`, `.gitconfig`, `.gitmodules`, `.idea`, `.vscode`, `.mcp.json` and `.zshrc` appear in `git status` inside the sandbox. Never stage, edit, delete or add them to `.gitignore`. If you need to create a file with one of those names, stop and ask. To check for a clean tree, use `git status --short --untracked-files=no`, and list any untracked file that isn't a placeholder.
 
@@ -71,6 +77,8 @@ make site-demo # run the page, Worker, API and Postgres briefly, and check them
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
+For the builder only: `make production-database`, `cloudflare-login`, `cloudflare-logout`, `deploy-edge` and `smoke`. Never run them, except `deploy-edge` with `DRY_RUN=1` and a random key in a temporary file. Never read the file in `NIYAM_SECRETS_FILE`. Only CI builds the image.
+
 The Makefile uses uv and gitleaks from `.cache/bin/` and Node from `.cache/node/bin/` if they exist, otherwise from PATH. Caches and Python stay in `.cache/`, which git ignores. Run npm through the Makefile, or put `.cache/node/bin` first on PATH and set `npm_config_cache` to `.cache/npm`.
 
 Database tests start their own Postgres 18 under `.cache/postgres` and delete it afterwards. To use another server, set `NIYAM_TEST_DATABASE_URL` to its superuser URL. It must be version 18 too. The tests create and drop databases and roles there, so never point it at a real one.
@@ -85,6 +93,8 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - The Worker forwards only the routes it names, builds each request from scratch, and checks each response strictly. The security headers live only in `apps/edge/src/security-headers.ts` (SEC-17).
 - TypeScript is strict. Never put a string into the page as HTML (SEC-07), and never load anything from another site.
 - npm packages use exact versions and never run install scripts. If one needs its script, stop and ask.
+- A command that handles secrets runs inside `PrivateErrors` and reads them through `secrets_file` (both in `apps/api/devtools/`). A secret is never an argument, and never printed.
+- The Worker gets `API_ORIGIN` from `make deploy-edge`, never from `wrangler.jsonc`. The owner's database address never goes to Render (SEC-19).
 - Never log query strings, bodies, headers, signatures, full IP addresses or the text of an error (OPS-02).
 - Write the tests first. Never weaken a check to make a test pass.
 - Never write RBI rule text from memory. It comes only from the stored corpus.
