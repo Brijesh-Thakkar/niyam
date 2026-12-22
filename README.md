@@ -8,7 +8,7 @@ Niyam is a copilot for Reserve Bank of India (RBI) rules. It is designed to answ
 
 ## Run the checks
 
-You need `make` and [uv](https://docs.astral.sh/uv/). To install uv inside this repository only, run these two lines from its root:
+You need Linux or macOS, `make` and [uv](https://docs.astral.sh/uv/). `make audit` also needs [gitleaks](https://github.com/gitleaks/gitleaks). To install uv inside this repository only, run these two lines from its root:
 
 ```bash
 mkdir -p .cache/bin
@@ -20,9 +20,24 @@ Then:
 ```bash
 make setup    # install the locked dependencies
 make check    # lint, format check, types and tests
+make audit    # scan the git history for secrets, and the workflows for mistakes
+make api-demo # start the API and Postgres for a moment, and show signed and unsigned requests
 ```
 
+You don't need Docker or a database: the tests and the demo start a temporary Postgres and delete it afterwards.
+
 The Makefile uses `.cache/bin/uv` if it exists, otherwise `uv` on your PATH. Downloads stay in `.cache/`, which git ignores.
+
+## Run the API
+
+Set the variables described in [.env.example](.env.example), then:
+
+```bash
+MIGRATION_DATABASE_URL=... uv run python -m niyam_api.migrate    # as the owner role
+uv run python -m niyam_api                                       # as the API role
+```
+
+The first migration creates the `niyam_api` role without a password. Give it one, and the right to sign in, before you start the API. The API refuses to start if a secret is missing or weak.
 
 ## Licence
 
