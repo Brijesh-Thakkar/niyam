@@ -29,7 +29,8 @@ RUN := $(UV) run --locked --all-packages
 
 .DEFAULT_GOAL := check
 .PHONY: setup setup-python setup-web fmt lint format-check types test \
-	web-lint web-format-check web-types web-test check secrets workflows audit api-demo
+	web-lint web-format-check web-types web-test check secrets workflows audit \
+	api-demo web-build site-demo dev
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -83,3 +84,12 @@ audit: secrets workflows ## Both security scans
 
 api-demo: ## Run the API and Postgres for a moment, and show signed and unsigned requests
 	$(RUN) python apps/api/devtools/demo.py
+
+web-build:
+	$(NPM) run --silent build
+
+site-demo: web-build ## Run the page, Worker, API and Postgres for a moment, and check them
+	$(RUN) python apps/api/devtools/site_demo.py
+
+dev: web-build ## Run the same programs at http://127.0.0.1:8787 until Ctrl-C
+	$(RUN) python apps/api/devtools/dev.py

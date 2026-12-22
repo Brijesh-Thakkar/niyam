@@ -38,6 +38,18 @@ def free_port() -> int:
         return port
 
 
+def port_is_free(port: int) -> bool:
+    """Say whether a server could listen on this port."""
+    with socket.socket() as probe:
+        # Like most servers: a connection that closed a moment ago doesn't count.
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+        return True
+
+
 @contextmanager
 def running(
     name: str,
