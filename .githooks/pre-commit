@@ -7,11 +7,11 @@ root=$(git rev-parse --show-toplevel)
 
 if [ -x "$root/.cache/bin/gitleaks" ]; then
     gitleaks="$root/.cache/bin/gitleaks"
-elif command -v gitleaks >/dev/null 2>&1; then
+elif gitleaks git --help >/dev/null 2>&1; then  # old versions have no "git" command
     gitleaks=gitleaks
 else
     cat >&2 <<'MESSAGE'
-Commit blocked: gitleaks is not installed, so staged changes can't be scanned for secrets.
+Commit blocked: gitleaks is missing or too old, so staged changes can't be scanned for secrets.
 
 Install gitleaks 8.30.1 inside this repository (Linux x64), from its root:
 
