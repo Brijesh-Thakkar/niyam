@@ -90,6 +90,17 @@ def test_slow_statements_are_stopped(api_database: Database) -> None:
         connection.execute(text("SELECT pg_sleep(5)"))
 
 
+def test_statements_are_never_prepared(api_database: Database) -> None:
+    # Neon's pooler can give each transaction another server connection, where a statement that
+    # was prepared earlier doesn't exist. By default psycopg prepares one after five uses.
+    with api_database.transaction() as connection:
+        for _ in range(20):
+            connection.execute(text("SELECT 1"))
+        prepared = connection.scalar(text("SELECT count(*) FROM pg_prepared_statements"))
+
+    assert prepared == 0
+
+
 def test_an_unreachable_database_is_reported() -> None:
     stopped = Database("postgresql://niyam_api@/n?host=/nonexistent")
 
