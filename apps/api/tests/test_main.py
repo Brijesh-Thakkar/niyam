@@ -1,0 +1,84 @@
+"""Tests for the start command."""
+
+import json
+import logging
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+import uvicorn
+from fastapi import FastAPI
+
+from niyam_api.__main__ import main
+from niyam_api.settings import EXAMPLE_SIGNING_KEY
+
+KEY = "0102" * 16
+DATABASE = "postgresql://niyam_api:hunter2@localhost/niyam"
+
+
+@pytest.fixture(autouse=True)
+def restore_logging() -> Iterator[None]:
+    """Undo what ``main`` does to the logging setup."""
+    root = logging.getLogger()
+    handlers, level = root.handlers[:], root.level
+    root.handlers.clear()
+    yield
+    root.handlers[:] = handlers
+    root.setLevel(level)
+
+
+@pytest.fixture
+def served(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """What the server was started with. It doesn't really start."""
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        uvicorn, "run", lambda app, **options: calls.append({"app": app, **options})
+    )
+    for name in ("EDGE_SIGNING_KEY_PREVIOUS", "API_HOST", "PORT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("EDGE_SIGNING_KEY", KEY)
+    monkeypatch.setenv("DATABASE_URL", DATABASE)
+    return calls
+
+
+def test_it_serves_on_this_machine_only_by_default(served: list[dict[str, Any]]) -> None:
+    main()
+
+    (options,) = served
+    assert isinstance(options["app"], FastAPI)
+    assert (options["host"], options["port"]) == ("127.0.0.1", 8000)
+    assert options["access_log"] is False
+    assert options["proxy_headers"] is False
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("EDGE_SIGNING_KEY", ""),
+        ("EDGE_SIGNING_KEY", "0102"),
+        ("EDGE_SIGNING_KEY", "ab" * 32),
+        ("EDGE_SIGNING_KEY", EXAMPLE_SIGNING_KEY),
+        ("EDGE_SIGNING_KEY_PREVIOUS", "ab" * 32),
+        ("DATABASE_URL", ""),
+        ("DATABASE_URL", "mysql://niyam_api:hunter2@localhost/niyam"),
+    ],
+    ids=["missing", "short", "repeated", "example", "bad previous", "no database", "not postgres"],
+)
+def test_it_does_not_start_with_a_bad_secret(
+    served: list[dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    value: str,
+) -> None:
+    monkeypatch.setenv(name, value)
+
+    with pytest.raises(SystemExit) as stopped:
+        main()
+
+    assert stopped.value.code == 1
+    assert served == []
+    output = capsys.readouterr().out
+    assert json.loads(output)["level"] == "critical"
+    assert "hunter2" not in output
+    assert not value or value not in output

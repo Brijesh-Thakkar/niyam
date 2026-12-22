@@ -65,16 +65,21 @@ make check    # lint, format check, types and tests; never changes files
 make secrets  # scan the full git history with gitleaks
 make workflows  # scan .github with zizmor, offline
 make audit    # both security scans
+make api-demo # run the API and Postgres briefly, and show signed and unsigned requests
 ```
 
 The Makefile uses uv and gitleaks from `.cache/bin/` if they exist, otherwise from PATH. Caches and Python stay in `.cache/`, which git ignores.
+
+Database tests start their own Postgres 18 under `.cache/postgres` and delete it afterwards. To use another server, set `NIYAM_TEST_DATABASE_URL` to its superuser URL. It must be version 18 too. The tests create and drop databases and roles there, so never point it at a real one.
 
 ## Coding rules
 
 - Typed Python that passes mypy strict. No bare `except`.
 - No naive datetimes. Business code never calls `datetime.now()` or `date.today()`: take a `Clock` from `niyam_core.clock`.
 - Store and compare instants in UTC. A legal date starts at 00:00 IST, which is 18:30 UTC the day before.
-- No network in unit tests.
+- No network in unit tests. Database tests use real Postgres, never SQLite or mocks.
+- Every API route needs a rule in `niyam_api/access.py` (SEC-04). A change to request signing must also change `contracts/request-signing/`.
+- Never log query strings, bodies, headers, signatures, full IP addresses or the text of an error (OPS-02).
 - Write the tests first. Never weaken a check to make a test pass.
 - Never write RBI rule text from memory. It comes only from the stored corpus.
 - Never invent results. Don't say something passed without showing its output.

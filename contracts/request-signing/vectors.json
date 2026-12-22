@@ -1,0 +1,907 @@
+{
+  "cases": [
+    {
+      "name": "GET without a query",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0102010201020102010201020102010201020102010201020102010201020102",
+      "signed_text": "GET\n/api/v1/meta\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n203.0.113.7\n1806517800\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "query keeps its order and percent-encoding",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/compare",
+        "query": "paragraph=cb-kyc-2025%2F42(1)&entities=nbfc&entities=commercial_bank&empty=",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "420c7f56cc72ff56102266da5f3eb1322223dcf4bc6d4b2cd54ff028aef202f8"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0102010201020102010201020102010201020102010201020102010201020102",
+      "signed_text": "GET\n/api/v1/compare\nparagraph=cb-kyc-2025%2F42(1)&entities=nbfc&entities=commercial_bank&empty=\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n203.0.113.7\n1806517800\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "path keeps its percent-encoding",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/paragraphs/cb-kyc-2025%2F42%281%29",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "1ca0e2d0afb58e6a271fb3df6329f1d8ee3d71dc7d803aaecc595f29abb647c5"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0102010201020102010201020102010201020102010201020102010201020102",
+      "signed_text": "GET\n/api/v1/paragraphs/cb-kyc-2025%2F42%281%29\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n203.0.113.7\n1806517800\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "POST with a UTF-8 body",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/questions",
+        "query": "",
+        "body": "{\"question\":\"क्या नियम है? ₹1,00,000\"}"
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "090f079155bc09f0e5ce2f5abc2516f136c54b0f4220e3b92f96a594949fc468"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0102010201020102010201020102010201020102010201020102010201020102",
+      "signed_text": "POST\n/api/v1/questions\n\n6f021c80b2ac6a653ed96b35fb4e6bd79be40282782a4785a4bbb0a34763d0ee\n203.0.113.7\n1806517800\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "POST with an empty body",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/questions",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "b62a5cce4dd4187b0c118b52ab6792dad6850ae0193a898518a6c346975bd041"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0102010201020102010201020102010201020102010201020102010201020102",
+      "signed_text": "POST\n/api/v1/questions\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n203.0.113.7\n1806517800\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "IPv6 client",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "2001:db8::7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e28ee042a9666041a7111ba39faac1be01d2c85a6b34e82dcc963aefc73f0d48"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0102010201020102010201020102010201020102010201020102010201020102",
+      "signed_text": "GET\n/api/v1/meta\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n2001:db8::7\n1806517800\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "signed with the previous key during rotation",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102",
+        "0304030403040304030403040304030403040304030403040304030403040304"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "c6f5b115b2c943d763e6696b008950a53f95b50286719afba8107c5e02dbcd08"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0304030403040304030403040304030403040304030403040304030403040304",
+      "signed_text": "GET\n/api/v1/meta\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n203.0.113.7\n1806517800\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "exactly 60 seconds old",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517740"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "d013190dfa77db176544a587e76f253f751b4832caac79d1a88571d9b6d83b6f"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0102010201020102010201020102010201020102010201020102010201020102",
+      "signed_text": "GET\n/api/v1/meta\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n203.0.113.7\n1806517740\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "exactly 5 seconds ahead",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517805"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "f74ed30396bedf882e7d3ddfe8fcf859f422c34991b56dcb53f61f22644640f6"
+        ]
+      ],
+      "expected": "accepted",
+      "signed_with_hex": "0102010201020102010201020102010201020102010201020102010201020102",
+      "signed_text": "GET\n/api/v1/meta\n\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n203.0.113.7\n1806517805\n0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    {
+      "name": "61 seconds old",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517739"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "3ad866bd390cd653197dfc5a928cca7887c63876fbc3f1bf670bf2062135929d"
+        ]
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "6 seconds ahead",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517806"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "98d5186baac105e8d170cc1fea8ada034663a86b3c12395b61272318495a40bd"
+        ]
+      ],
+      "expected": "too_early"
+    },
+    {
+      "name": "signed with an unknown key",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102",
+        "0304030403040304030403040304030403040304030403040304030403040304"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "4a08c7dcde675084892bf30a9c8895b9c8f281ec382f782bfdfc46e5a8bf48d3"
+        ]
+      ],
+      "expected": "bad_signature"
+    },
+    {
+      "name": "method changed after signing",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "bad_signature"
+    },
+    {
+      "name": "path changed after signing",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/readyz",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "bad_signature"
+    },
+    {
+      "name": "query changed after signing",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "a=2",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "84bc551b5e07da3c3849f07166b65238e5bd42c3643966c6c807e6da37b39b7a"
+        ]
+      ],
+      "expected": "bad_signature"
+    },
+    {
+      "name": "body changed after signing",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": "{\"a\":2}"
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "eaa9c81286fa9bd4472d26752c1e6830860102ee652d66f5ae9e1f3a6694fb93"
+        ]
+      ],
+      "expected": "bad_signature"
+    },
+    {
+      "name": "client IP changed after signing",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.8"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "bad_signature"
+    },
+    {
+      "name": "nonce changed after signing",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "9f8e7d6c5b4a39281706f5e4d3c2b1a0"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "bad_signature"
+    },
+    {
+      "name": "no headers at all",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [],
+      "expected": "missing_header"
+    },
+    {
+      "name": "signature header missing",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ]
+      ],
+      "expected": "missing_header"
+    },
+    {
+      "name": "same nonce header sent twice",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ]
+      ],
+      "expected": "duplicate_header"
+    },
+    {
+      "name": "signature sent twice with different case in the name",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ],
+        [
+          "x-niyam-signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "duplicate_header"
+    },
+    {
+      "name": "uppercase signature",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "E30B291AF44640C774DEC49F64AF7C4804D44B8CDF6940FE7085F41C4CA191FF"
+        ]
+      ],
+      "expected": "malformed_header"
+    },
+    {
+      "name": "uppercase nonce",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0A1B2C3D4E5F60718293A4B5C6D7E8F9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "malformed_header"
+    },
+    {
+      "name": "nonce too short",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "malformed_header"
+    },
+    {
+      "name": "timestamp with a decimal point",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800.0"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "malformed_header"
+    },
+    {
+      "name": "timestamp with a leading zero",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "01806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "203.0.113.7"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e30b291af44640c774dec49f64af7c4804d44b8cdf6940fe7085f41c4ca191ff"
+        ]
+      ],
+      "expected": "malformed_header"
+    },
+    {
+      "name": "client IP is not an address",
+      "keys_hex": [
+        "0102010201020102010201020102010201020102010201020102010201020102"
+      ],
+      "now": 1806517800,
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/meta",
+        "query": "",
+        "body": ""
+      },
+      "headers": [
+        [
+          "X-Niyam-Timestamp",
+          "1806517800"
+        ],
+        [
+          "X-Niyam-Nonce",
+          "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+        ],
+        [
+          "X-Niyam-Client-IP",
+          "not-an-ip"
+        ],
+        [
+          "X-Niyam-Signature",
+          "e2b9f4cef21c332187ff1c73d50deee8b2f6d04c230b7e85efc24bf178b888ea"
+        ]
+      ],
+      "expected": "malformed_header"
+    }
+  ]
+}
