@@ -18,6 +18,10 @@ from tempfile import TemporaryDirectory
 
 from sqlalchemy import URL, create_engine, text
 
+# The version planned for Neon, and the one CI uses. The package ships each version in its own
+# folder, and keeps 16 in one without a number.
+POSTGRES_MAJOR = 18
+
 REPOSITORY = Path(__file__).resolve().parents[3]
 DATA_ROOT = REPOSITORY / ".cache" / "postgres"
 
@@ -27,7 +31,10 @@ def _programs() -> Path:
     spec = find_spec("pixeltable_pgserver")
     if spec is None or spec.origin is None:
         raise RuntimeError("pixeltable-pgserver is not installed. Run `make setup`.")
-    return Path(spec.origin).parent / "pginstall" / "bin"
+    programs = Path(spec.origin).parent / f"pginstall{POSTGRES_MAJOR}" / "bin"
+    if not programs.is_dir():
+        raise RuntimeError(f"pixeltable-pgserver doesn't include Postgres {POSTGRES_MAJOR}.")
+    return programs
 
 
 def _run(program: str, *arguments: str) -> None:

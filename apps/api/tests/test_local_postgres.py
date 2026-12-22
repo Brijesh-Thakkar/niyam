@@ -3,7 +3,7 @@
 import os
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import URL, create_engine, text
 
 from local_postgres import DATA_ROOT, local_postgres
 
@@ -18,3 +18,13 @@ def test_the_local_server_uses_only_a_unix_socket_and_cleans_up() -> None:
         engine.dispose()
 
     assert set(DATA_ROOT.iterdir()) == before
+
+
+def test_the_test_server_is_postgres_18(postgres: URL) -> None:
+    """This covers the local server and one given in NIYAM_TEST_DATABASE_URL."""
+    engine = create_engine(postgres)
+    with engine.connect() as connection:
+        number = connection.scalar(text("SELECT current_setting('server_version_num')::int"))
+    engine.dispose()
+
+    assert number // 10000 == 18

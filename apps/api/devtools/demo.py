@@ -19,7 +19,7 @@ from types import FrameType
 from sqlalchemy import URL
 
 from fake_edge import Headers, signed_headers
-from local_postgres import allow_api_login, local_postgres, new_database
+from local_postgres import POSTGRES_MAJOR, allow_api_login, local_postgres, new_database
 from niyam_api.migrate import upgrade
 from niyam_api.signing import RequestParts
 from niyam_core.clock import SystemClock
@@ -101,7 +101,7 @@ def main() -> int:
     """Run the demo. Return 0 only if every response was the expected one."""
     signal.signal(signal.SIGTERM, _stop)  # so that `kill` also runs the clean-up
     key = token_hex(32)
-    print(f"Starting Postgres (process {os.getpid()} owns everything this demo starts)")
+    print(f"Starting Postgres {POSTGRES_MAJOR} (owned by process {os.getpid()})")
     with local_postgres() as server, new_database(server) as urls:
         print(f"Migrating as {urls.owner.username}")
         upgrade(urls.owner)
