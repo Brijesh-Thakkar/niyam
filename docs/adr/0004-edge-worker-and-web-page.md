@@ -32,7 +32,7 @@ Visitors need one public address. The API sleeps when nobody uses it and accepts
 
 ## Consequences
 
-- A new field in the API's response breaks the page until the Worker is updated. Deploy the Worker first.
+- The checks are exact, so a new field in the API's response needs two steps: first a Worker that accepts it as optional, then the API.
 - Anyone can make the Worker call the API until rate limits are added.
 - Without JavaScript, the page shows only its name and the notice.
 - `API_ORIGIN` isn't set yet. Until it is, a deployed Worker answers 503 on the API route.
