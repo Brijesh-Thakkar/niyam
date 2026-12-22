@@ -23,3 +23,17 @@ class SystemClock:
     def now(self) -> datetime:
         """Return the current instant in UTC."""
         return datetime.now(UTC)
+
+
+class FixedClock:
+    """A clock stopped at one instant, for tests."""
+
+    def __init__(self, instant: datetime) -> None:
+        """Stop the clock at ``instant``, which must be timezone-aware."""
+        if instant.utcoffset() is None:
+            raise ValueError("FixedClock needs a timezone-aware datetime")
+        self._instant = instant.astimezone(UTC)
+
+    def now(self) -> datetime:
+        """Return the fixed instant in UTC."""
+        return self._instant
