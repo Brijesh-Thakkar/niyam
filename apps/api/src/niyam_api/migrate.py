@@ -7,14 +7,16 @@ import os
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import URL, make_url
+from sqlalchemy import URL
+
+from niyam_api.database import connection_url
 
 
 def _config(url: URL) -> Config:
     config = Config()
     config.set_main_option("script_location", "niyam_api:migrations")
     # Passed as an object, so the password never becomes part of a config file's text.
-    config.attributes["url"] = url.set(drivername="postgresql+psycopg")
+    config.attributes["url"] = url
     return config
 
 
@@ -33,7 +35,7 @@ def main() -> None:
     url = os.environ.get("MIGRATION_DATABASE_URL")
     if not url:
         raise SystemExit("Set MIGRATION_DATABASE_URL to the owner role's database URL.")
-    upgrade(make_url(url))
+    upgrade(connection_url(url))
 
 
 if __name__ == "__main__":
