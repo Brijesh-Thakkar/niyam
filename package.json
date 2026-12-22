@@ -11,10 +11,11 @@
     "apps/web"
   ],
   "scripts": {
+    "build": "npm run build --workspace apps/web",
     "format": "prettier --write '[!.]*.{ts,mjs,json,jsonc}' .prettierrc.json 'apps/{edge,web}/**/*.{ts,tsx,css,html,json,jsonc}'",
     "format:check": "prettier --check '[!.]*.{ts,mjs,json,jsonc}' .prettierrc.json 'apps/{edge,web}/**/*.{ts,tsx,css,html,json,jsonc}'",
     "lint": "eslint --max-warnings 0 .",
-    "types": "tsc && tsc -p apps/edge",
+    "types": "tsc && tsc -p apps/edge && tsc -p apps/web",
     "test": "vitest run --coverage"
   },
   "devDependencies": {

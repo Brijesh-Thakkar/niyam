@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    projects: ["apps/edge"],
+    projects: ["apps/edge", "apps/web"],
     coverage: {
       // Istanbul, because the Workers runtime has no V8 coverage.
       provider: "istanbul",
