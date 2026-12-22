@@ -1,0 +1,13 @@
+{
+  "name": "niyam",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "workspaces": [
+    "apps/edge",
+    "apps/web"
+  ]
+}
