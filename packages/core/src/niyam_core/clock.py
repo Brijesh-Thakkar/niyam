@@ -5,8 +5,11 @@ Rule status is worked out from dates when a question is asked (COR-23), so code 
 the time takes a ``Clock``. Tests can then choose the time.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Protocol
+from zoneinfo import ZoneInfo
+
+IST = ZoneInfo("Asia/Kolkata")
 
 
 class Clock(Protocol):
@@ -37,3 +40,8 @@ class FixedClock:
     def now(self) -> datetime:
         """Return the fixed instant in UTC."""
         return self._instant
+
+
+def today_ist(clock: Clock) -> date:
+    """Return today's date in India."""
+    return clock.now().astimezone(IST).date()
