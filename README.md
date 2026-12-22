@@ -39,6 +39,14 @@ uv run python -m niyam_api                                       # as the API ro
 
 The first migration creates the `niyam_api` role without a password. Give it one, and the right to sign in, before you start the API. The API refuses to start if a secret is missing or weak.
 
+### Before the first deployment
+
+These haven't been tested yet:
+
+- [ ] **Certificates in a slim container.** The API checks a remote database's certificate against the system's certificate store. A slim image may not have one where the driver looks. Connect to the real database from the real image. If it fails, set `SSL_CERT_FILE`, or add `sslrootcert` to `DATABASE_URL`.
+- [ ] **Encoded paths through Render.** A signature covers the path exactly as it was sent. Send a signed request with `%2F` and `%28` in its path through Render, and check that the API accepts the signature. A 401 with `bad_signature` in the log means a proxy changed the path.
+- [ ] **The API's database role.** After the first migration, give `niyam_api` a strong password and the right to sign in: `ALTER ROLE niyam_api LOGIN PASSWORD '...'`. Then check that the API starts with that role, not with the owner's.
+
 ## Licence
 
 The [MIT licence](LICENSE) covers the source code in this repository only. It does not cover text published by the Reserve Bank of India or any other third party.
