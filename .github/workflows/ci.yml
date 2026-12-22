@@ -53,6 +53,99 @@ jobs:
       - name: Confirm that no tracked file changed
         run: git diff --exit-code
 
+  # Builds the API's image, checks it, and scans it. Nothing is published.
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        # Postgres 18, as planned for Neon. It is deleted after the job and holds no real data,
+        # so it needs no password.
+        image: pgvector/pgvector:0.8.7-pg18@sha256:4bdc16048580b56345bca441bffe8d9b45dd2f5d76963808c853df1661df6e00
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      IMAGE: niyam-api:ci
+      TRIVY_VERSION: 0.76.2
+      TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.15"
+          checksum: 0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab
+          require-checksums: true
+          enable-cache: false
+      - run: make setup-python
+      - run: docker build --file apps/api/Dockerfile --tag "$IMAGE" .
+      - name: Check that it doesn't run as root
+        run: |
+          user=$(docker image inspect --format '{{.Config.User}}' "$IMAGE")
+          echo "configured user: $user"
+          [[ "$user" =~ ^[1-9][0-9]*:[1-9][0-9]*$ ]]
+          id=$(docker run --rm "$IMAGE" python -c "import os; print(os.getuid())")
+          echo "user ID inside: $id"
+          test "$id" -ne 0
+      - name: Check that it has no build tools, tests or .env file
+        run: |
+          container=$(docker create "$IMAGE")
+          docker export "$container" | tar -t > "$RUNNER_TEMP/files.txt"
+          docker rm "$container"
+          .venv/bin/python apps/api/devtools/image_files.py < "$RUNNER_TEMP/files.txt"
+      - name: Check that it finds the trusted certificates
+        run: |
+          docker run --rm "$IMAGE" python -c "
+          import os, ssl
+          context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+          context.load_verify_locations(os.environ['SSL_CERT_FILE'])
+          count = len(context.get_ca_certs())
+          print('trusted certificates:', count)
+          assert 100 <= count <= 300
+          "
+      - name: Migrate and serve, locked down as far as the API allows
+        env:
+          MIGRATION_DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+          DATABASE_URL: postgresql://niyam_api@localhost:5432/postgres
+          PORT: "8000"
+        run: |
+          EDGE_SIGNING_KEY=$(openssl rand -hex 32)
+          echo "::add-mask::$EDGE_SIGNING_KEY"
+          export EDGE_SIGNING_KEY
+          locked=(docker run --rm --network host --read-only --cap-drop ALL
+            --security-opt no-new-privileges)
+          "${locked[@]}" --env MIGRATION_DATABASE_URL "$IMAGE" python -m niyam_api.migrate
+          .venv/bin/python apps/api/devtools/check_container.py \
+            "${locked[@]}" --env DATABASE_URL --env EDGE_SIGNING_KEY --env PORT "$IMAGE"
+      - name: Install Trivy after checking its hash
+        run: |
+          mkdir -p .cache/bin
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  ${RUNNER_TEMP}/trivy.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C .cache/bin trivy
+      - name: Fail on a critical or high vulnerability that has a fix
+        run: >-
+          .cache/bin/trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed
+          --exit-code 1 "$IMAGE"
+      - name: List what is in the image
+        run: .cache/bin/trivy image --format cyclonedx --output sbom.cdx.json "$IMAGE"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: api-image-sbom
+          path: sbom.cdx.json
+          if-no-files-found: error
+
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
