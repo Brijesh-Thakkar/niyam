@@ -1,0 +1,111 @@
+"""Starts and stops the programs that the demos and `make dev` need."""
+
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
+from pathlib import Path
+from types import FrameType
+from typing import IO
+
+from sqlalchemy import URL
+
+from http_client import get
+
+
+def stop_cleanly_on_signals() -> None:
+    """Make Ctrl-C and `kill` run the clean-up, and let nothing interrupt the clean-up itself."""
+    signals = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+
+    def stop(_: int, __: FrameType | None) -> None:
+        for number in signals:
+            signal.signal(number, signal.SIG_IGN)
+        raise SystemExit("\nStopping.")
+
+    for number in signals:
+        signal.signal(number, stop)
+
+
+def free_port() -> int:
+    """Return a port that nothing uses right now."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+        return port
+
+
+@contextmanager
+def running(
+    name: str,
+    command: Sequence[str],
+    *,
+    environment: Mapping[str, str],
+    log: IO[str],
+    is_up: Callable[[], bool],
+    folder: Path | None = None,
+) -> Iterator[subprocess.Popen[str]]:
+    """Run a program until the end of the block, then stop it and everything it started."""
+    process = subprocess.Popen(  # noqa: S603 - our own fixed commands
+        command,
+        env=environment,
+        cwd=folder,
+        stdin=subprocess.DEVNULL,
+        stdout=log,
+        stderr=log,
+        text=True,
+        # A group of its own, so that Ctrl-C reaches only us and we stop things in order.
+        start_new_session=True,
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while not is_up():
+            if process.poll() is not None:
+                raise RuntimeError(f"{name} stopped with exit code {process.returncode}")
+            if time.monotonic() > deadline:
+                raise RuntimeError(f"{name} didn't start in time")
+            time.sleep(0.05)
+        yield process
+    finally:
+        _stop(process)
+
+
+def _stop(process: subprocess.Popen[str]) -> None:
+    process.terminate()
+    with suppress(subprocess.TimeoutExpired):
+        process.wait(timeout=10)
+    # Whatever is left of the group, such as a child that outlived its parent.
+    with suppress(ProcessLookupError):
+        os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
+
+
+def _answers(port: int, path: str) -> bool:
+    try:
+        get(port, path)
+    except ConnectionRefusedError:
+        return False
+    return True
+
+
+@contextmanager
+def running_api(database: URL, key: str, log: IO[str]) -> Iterator[int]:
+    """Run the API on a free port, and yield the port."""
+    port = free_port()
+    environment = {
+        "EDGE_SIGNING_KEY": key,
+        "DATABASE_URL": database.render_as_string(hide_password=False),
+        "PORT": str(port),
+    }
+    command = [sys.executable, "-m", "niyam_api"]
+    with running(
+        "the API",
+        command,
+        environment=environment,
+        log=log,
+        is_up=lambda: _answers(port, "/healthz"),
+    ):
+        yield port
