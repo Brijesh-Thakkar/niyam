@@ -7,6 +7,8 @@ import { type Env, loadSettings, type Settings, SettingsError } from "./settings
 const META_PATH = "/api/v1/meta";
 const TIMEOUT_MS = 10_000;
 const RETRY_AFTER_SECONDS = "5";
+/** An IPv6 address written in full, with an IPv4 address at its end. */
+const MAX_ADDRESS_LENGTH = 45;
 
 /** The text is fixed, so an error can't leak anything (SEC-18). */
 const ERRORS = {
@@ -52,9 +54,18 @@ export function createHandler(dependencies: Dependencies) {
 function clientAddress(request: Request, settings: Settings): string | undefined {
   const address = request.headers.get("CF-Connecting-IP");
   if (!address) return settings.isLocal ? "127.0.0.1" : undefined;
-  return /^(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f:.]*:[0-9a-f:.]*:[0-9a-f:.]*)$/i.test(address)
-    ? address
-    : undefined;
+  return looksLikeAddress(address) ? address : undefined;
+}
+
+/**
+ * Refuse what is clearly not an IP address. The API makes the final decision.
+ * Each pattern can match a text in only one way, so a hostile value can't make it slow.
+ */
+function looksLikeAddress(text: string): boolean {
+  if (text.length > MAX_ADDRESS_LENGTH) return false;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(text)) return true;
+  // IPv6 has at least two colons, and can end with an IPv4 address.
+  return /^[0-9a-f:.]+$/i.test(text) && text.split(":").length > 2;
 }
 
 function respond(result: ApiResult, ownRequestId: string): Response {

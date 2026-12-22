@@ -11,6 +11,7 @@ const NOW = Date.UTC(2026, 11, 23, 6, 30);
 const META = { service: "niyam-api", today_ist: "2026-12-23", database: "ok", release: null };
 const API_REQUEST_ID = "ab".repeat(16);
 const VISITOR_IP = "203.0.113.7";
+const LONGEST_ADDRESS = "0000:0000:0000:0000:0000:ffff:255.255.255.255";
 
 /** Every request that reached the API. */
 let sent: Request[];
@@ -182,10 +183,34 @@ describe("the visitor's address", () => {
       headers: ip === undefined ? {} : { "CF-Connecting-IP": ip },
     });
 
-  it("can be IPv6", async () => {
-    expect((await visit(request("2001:db8::7"))).status).toBe(200);
-    expect(sent[0]?.headers.get("x-niyam-client-ip")).toBe("2001:db8::7");
+  it.each([
+    "203.0.113.7",
+    "2001:db8::7",
+    "2001:DB8::7",
+    "::1",
+    "::ffff:203.0.113.7",
+    "2001:0db8:0000:0000:0000:0000:0000:0007",
+    LONGEST_ADDRESS,
+  ])("can be %s", async (ip) => {
+    expect((await visit(request(ip))).status).toBe(200);
+    expect(sent[0]?.headers.get("x-niyam-client-ip")).toBe(ip);
   });
+
+  it("is refused if it is longer than any address", async () => {
+    expect(LONGEST_ADDRESS).toHaveLength(45);
+    expect((await visit(request(`${LONGEST_ADDRESS}0`))).status).toBe(400);
+    expect(sent).toEqual([]);
+  });
+
+  it("is refused quickly if it is long and hard to match", async () => {
+    // The first version needed 5 to 11 seconds for 4,000 colons, and about 8 times that for these.
+    // The right answer takes well under a millisecond, so even a very slow machine passes.
+    const started = performance.now();
+    const response = await visit(request(`${":".repeat(8_000)}!`));
+    expect(performance.now() - started).toBeLessThan(10_000);
+    expect(response.status).toBe(400);
+    expect(sent).toEqual([]);
+  }, 180_000);
 
   it.each([undefined, "", "not-an-ip", "203.0.113.7, 198.51.100.1", "203.0.113.7:80"])(
     "is refused if it is %s",
