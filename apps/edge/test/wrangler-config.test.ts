@@ -27,6 +27,12 @@ it("runs the Worker first only for the API", () => {
   expect(config["assets"]).toEqual({ directory: "../web/dist", run_worker_first: ["/api/*"] });
 });
 
+it("allows each visitor 30 API requests a minute", () => {
+  expect(config["ratelimits"]).toEqual([
+    { name: "VISITOR_LIMIT", namespace_id: "1001", simple: { limit: 30, period: 60 } },
+  ]);
+});
+
 it("has an example key that the Worker refuses", () => {
   const key = /^EDGE_SIGNING_KEY=(\w+)$/m.exec(example)?.[1];
   expect(key).toBeDefined();

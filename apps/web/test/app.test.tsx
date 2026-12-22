@@ -116,6 +116,10 @@ it.each<[string, () => Promise<Response>]>([
   ["no connection", () => Promise.reject(new TypeError("Failed to fetch"))],
   ["another error", () => Promise.resolve(Response.json({ error: {} }, { status: 502 }))],
   ["a 503 that isn't waking", () => Promise.resolve(Response.json(null, { status: 503 }))],
+  [
+    "too many requests",
+    () => Promise.resolve(Response.json({ error: { code: "too_many_requests" } }, { status: 429 })),
+  ],
   ["text", () => Promise.resolve(new Response("<html>"))],
   ["unexpected fields", () => Promise.resolve(Response.json({ ...META, extra: 1 }))],
 ])("shows that the service is unavailable after %s", async (_, answer) => {

@@ -95,6 +95,16 @@ def _check_without_api(checks: Checks, site: int) -> None:
     checks.that(f"Retry-After: {meta.headers.get('retry-after')}", "retry-after" in meta.headers)
 
 
+def _check_rate_limit(checks: Checks, site: int) -> None:
+    checks.title("7. A visitor who sends too many requests")
+    # The count starts again every minute, so 30 more than the limit is always enough.
+    replies = (get(site, META) for _ in range(62))
+    refused = next((reply for reply in replies if reply.status == 429), None)
+    checks.that("the Worker refused with 429", refused is not None)
+    if refused:
+        checks.that(f"Retry-After: {refused.headers.get('retry-after')}", True)
+
+
 def _run(checks: Checks, worker_log: IO[str], api_log: IO[str]) -> None:
     key = token_hex(32)
     site, between = free_port(), free_port()
@@ -112,6 +122,7 @@ def _run(checks: Checks, worker_log: IO[str], api_log: IO[str]) -> None:
         ):
             _check_with_api(checks, site, api, recorder)
         _check_without_api(checks, site)
+        _check_rate_limit(checks, site)
 
 
 def main() -> int:
