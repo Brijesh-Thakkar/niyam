@@ -24,7 +24,7 @@ make audit    # scan the git history for secrets, and the workflows for mistakes
 make api-demo # start the API and Postgres for a moment, and show signed and unsigned requests
 ```
 
-You don't need Docker or a database: the tests and the demo start a temporary Postgres and delete it afterwards.
+You don't need Docker or a database: the tests and the demo start a temporary Postgres 18 and delete it afterwards.
 
 The Makefile uses `.cache/bin/uv` if it exists, otherwise `uv` on your PATH. Downloads stay in `.cache/`, which git ignores.
 
