@@ -13,7 +13,8 @@ The API will have a public address on Render, but only our edge Worker should us
 - **Used nonces are in Postgres.** Memory would forget them on every restart or sleep, and two instances wouldn't share them. A primary key makes "first use wins" atomic. The nonce is stored only after the signature passes, so unsigned traffic can't wake or fill the database.
 - **Nonces are kept for 3 minutes**, longer than the 60 seconds a request is valid. A slow database can't then reopen a gap for a replay.
 - **The API has its own database role.** It can add and delete nonces and nothing else. A separate owner role runs migrations.
-- **Local tests start a throwaway Postgres 16** on a unix socket, from the `pixeltable-pgserver` package. CI uses Postgres 18, to match the version planned for Neon.
+- **Tests and the demo use Postgres 18**, the version planned for Neon. Locally they start a throwaway server on a unix socket, from the `pixeltable-pgserver` package. CI uses a service container. A test fails if the server isn't version 18.
+- **We run that package's Postgres programs directly**, not through its launcher. The launcher keeps a lock in a per-user runtime folder, which is outside this repository. Setting `XDG_RUNTIME_DIR` to a folder in `.cache/` doesn't work: the launcher's `platformdirs` library refuses a runtime folder below any group-writable folder, and Ubuntu makes new folders group-writable by default. Running the programs directly needs no runtime folder.
 
 ## Alternatives rejected
 
@@ -27,6 +28,6 @@ The API will have a public address on Render, but only our edge Worker should us
 
 - Every signed request writes to the database, so the API can't serve signed routes without it. It answers 503.
 - The Worker's clock and the API's clock must agree to within a few seconds.
-- Local and CI versions differ. A feature that exists only in Postgres 18 fails locally first.
-- We run the package's Postgres programs directly. Its own launcher needs a runtime folder outside the repository, or one that isn't inside a group-writable folder.
+- `local_postgres.py` depends on where the package keeps its programs, so an update of the package can break it. The tests would show that at once.
+- Local and CI minor versions can differ. Only the major version is checked.
 - An operator must once give the `niyam_api` role a password and the right to sign in. The migration creates it without either.
