@@ -26,4 +26,4 @@ The Makefile uses `.cache/bin/uv` if it exists, otherwise `uv` on your PATH. Dow
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). It does not cover text published by RBI.
+The [MIT licence](LICENSE) covers the source code in this repository only. It does not cover text published by the Reserve Bank of India or any other third party.

@@ -1,7 +1,9 @@
-# Uses the project-local uv if it exists, otherwise uv on PATH (for example in CI).
+# Uses the project-local uv and gitleaks if they exist, otherwise the ones on PATH.
 REPO := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 LOCAL_UV := $(REPO)/.cache/bin/uv
 UV := $(if $(wildcard $(LOCAL_UV)),$(LOCAL_UV),uv)
+LOCAL_GITLEAKS := $(REPO)/.cache/bin/gitleaks
+GITLEAKS := $(if $(wildcard $(LOCAL_GITLEAKS)),$(LOCAL_GITLEAKS),gitleaks)
 
 # Keep downloads and Python inside the repository unless the caller chose otherwise.
 export UV_CACHE_DIR ?= $(REPO)/.cache/uv
@@ -11,7 +13,7 @@ export UV_PYTHON_INSTALL_DIR ?= $(REPO)/.cache/uv-python
 RUN := $(UV) run --locked --all-packages
 
 .DEFAULT_GOAL := check
-.PHONY: setup fmt lint format-check types test check
+.PHONY: setup fmt lint format-check types test check secrets workflows audit
 
 setup: ## Install the locked dependencies into .venv
 	$(UV) sync --locked --all-packages
@@ -35,3 +37,11 @@ test:
 	$(RUN) coverage report --include='*/niyam_core/clock.py' --fail-under=100
 
 check: lint format-check types test ## Everything that must pass before a commit; never changes files
+
+secrets: ## Scan the full git history for secrets
+	$(GITLEAKS) git --redact --verbose --no-banner $(REPO)
+
+workflows: ## Scan the GitHub configuration, without network access
+	$(RUN) zizmor --offline --strict-collection $(REPO)/.github
+
+audit: secrets workflows ## Both security scans

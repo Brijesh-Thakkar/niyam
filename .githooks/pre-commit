@@ -1,0 +1,31 @@
+#!/bin/sh
+# Scans staged changes for secrets and blocks the commit if it finds any (SEC-22).
+# It also blocks the commit if gitleaks is missing: a skipped scan must never look like a pass.
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+
+if [ -x "$root/.cache/bin/gitleaks" ]; then
+    gitleaks="$root/.cache/bin/gitleaks"
+elif gitleaks git --help >/dev/null 2>&1; then  # old versions have no "git" command
+    gitleaks=gitleaks
+else
+    cat >&2 <<'MESSAGE'
+Commit blocked: gitleaks is missing or too old, so staged changes can't be scanned for secrets.
+
+Install gitleaks 8.30.1 inside this repository (Linux x64), from its root:
+
+  mkdir -p .cache/bin
+  curl -fsSLo .cache/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+  echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  .cache/gitleaks.tar.gz" | sha256sum --check
+  tar -xzf .cache/gitleaks.tar.gz -C .cache/bin gitleaks
+
+For other systems, see https://github.com/gitleaks/gitleaks/releases
+MESSAGE
+    exit 1
+fi
+
+if ! "$gitleaks" git --staged --redact --verbose --no-banner "$root"; then
+    echo "Commit blocked: gitleaks found a possible secret or could not finish. See above." >&2
+    exit 1
+fi
