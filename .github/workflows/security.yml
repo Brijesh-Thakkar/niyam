@@ -67,6 +67,11 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --file apps/api/Dockerfile --tag "$IMAGE" .
+      - name: Check that it is for 64-bit Linux
+        run: |
+          platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$IMAGE")
+          echo "platform: $platform"
+          test "$platform" = linux/amd64
       - name: Install Trivy after checking its hash
         run: |
           mkdir -p .cache/bin
