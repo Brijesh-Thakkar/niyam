@@ -3,7 +3,9 @@ name = "niyam-core"
 version = "0.1.0"
 description = "Shared building blocks for Niyam: schemas, IDs, dates and canonical JSON"
 requires-python = "==3.14.*"
-dependencies = []
+dependencies = [
+    "tzdata>=2026.6",  # slim containers have no system timezone files
+]
 
 [build-system]
 requires = ["uv_build==0.13.15"]
