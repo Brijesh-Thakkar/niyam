@@ -21,7 +21,10 @@ Niyam answers questions about Reserve Bank of India (RBI) rules. Every sentence 
 pwd; git status --short; git log --oneline
 echo "HOME:"; findmnt -no TARGET,FSTYPE,VFS-OPTIONS -T "$HOME"
 echo "REAL WRITABLE LOCATIONS:"
-findmnt -rn -o TARGET,FSTYPE,VFS-OPTIONS | awk '$3 ~ /^rw/ && $2 !~ /^(tmpfs|ramfs|proc|sysfs|devtmpfs|devpts|mqueue|cgroup2?|autofs)$/ {print "WRITABLE:", $1, $2}'
+findmnt -rn -o TARGET,FSTYPE,VFS-OPTIONS | awk '$3 ~ /^rw/ && $2 !~ /^(tmpfs|ramfs|proc|sysfs|devtmpfs|devpts|mqueue|cgroup2?|autofs|nsfs)$/ {print $1, $2}' | sort -u | while read -r target type; do
+  case "$target" in /var/lib/docker/*) [ -x /var/lib/docker ] || continue ;; esac
+  echo "WRITABLE: $target $type"
+done
 ```
 
 It is GUARD ON only if all of these are true:
@@ -31,6 +34,8 @@ It is GUARD ON only if all of these are true:
 - There is at least one WRITABLE line, and every one is `/home/brijesh-thakkar/niyam`, a path inside it, or exactly `/home/brijesh-thakkar/.claude/tmp/claude-1000`.
 
 Anything else, including an error or empty output, is GUARD OFF. Stop and show the output.
+
+Other projects' containers may be running. The command skips `nsfs`, which holds no files, and mounts under `/var/lib/docker` while that folder can't be entered. Never use, stop or inspect those containers.
 
 ## Hard boundary
 
