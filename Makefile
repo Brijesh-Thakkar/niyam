@@ -13,7 +13,7 @@ export UV_PYTHON_INSTALL_DIR ?= $(REPO)/.cache/uv-python
 RUN := $(UV) run --locked --all-packages
 
 .DEFAULT_GOAL := check
-.PHONY: setup fmt lint format-check types test check secrets workflows audit
+.PHONY: setup fmt lint format-check types test check secrets workflows audit api-demo
 
 setup: ## Install the locked dependencies into .venv
 	$(UV) sync --locked --all-packages
@@ -45,3 +45,6 @@ workflows: ## Scan the GitHub configuration, without network access
 	$(RUN) zizmor --offline --strict-collection $(REPO)/.github
 
 audit: secrets workflows ## Both security scans
+
+api-demo: ## Run the API and Postgres for a moment, and show signed and unsigned requests
+	$(RUN) python apps/api/devtools/demo.py
