@@ -17,12 +17,12 @@ required-version = ">=0.13.15"
 exclude-newer = "7 days"
 
 [tool.uv.workspace]
-members = ["packages/core"]
+members = ["apps/api", "packages/core"]
 
 [tool.ruff]
 line-length = 100
 cache-dir = ".cache/ruff"
-src = ["packages/*/src"]
+src = ["apps/*/src", "packages/*/src"]
 # Python only: leave the docs and Claude Code settings alone.
 extend-exclude = ["*.md", ".claude"]
 
@@ -56,19 +56,19 @@ python_version = "3.14"
 strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
-files = ["packages"]
+files = ["apps", "packages"]
 cache_dir = ".cache/mypy"
 
 [tool.pytest]
 strict = true
-testpaths = ["packages"]
+testpaths = ["apps", "packages"]
 addopts = ["--import-mode=importlib"]
 filterwarnings = ["error"]
 cache_dir = ".cache/pytest"
 
 [tool.coverage.run]
 branch = true
-source_pkgs = ["niyam_core"]
+source_pkgs = ["niyam_api", "niyam_core"]
 
 [tool.coverage.report]
 fail_under = 85  # PRD 16, "Test expectations"
