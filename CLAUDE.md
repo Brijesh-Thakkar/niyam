@@ -70,7 +70,7 @@ make api-demo # run the API and Postgres briefly, and show signed and unsigned r
 
 The Makefile uses uv and gitleaks from `.cache/bin/` if they exist, otherwise from PATH. Caches and Python stay in `.cache/`, which git ignores.
 
-Database tests start their own Postgres 16 under `.cache/postgres` and delete it afterwards. To use another server, set `NIYAM_TEST_DATABASE_URL` to its superuser URL. The tests create and drop databases and roles there, so never point it at a real one.
+Database tests start their own Postgres 18 under `.cache/postgres` and delete it afterwards. To use another server, set `NIYAM_TEST_DATABASE_URL` to its superuser URL. It must be version 18 too. The tests create and drop databases and roles there, so never point it at a real one.
 
 ## Coding rules
 
