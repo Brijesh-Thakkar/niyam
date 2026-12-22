@@ -30,7 +30,8 @@ RUN := $(UV) run --locked --all-packages
 .DEFAULT_GOAL := check
 .PHONY: setup setup-python setup-web fmt lint format-check types test \
 	web-lint web-format-check web-types web-test check secrets workflows audit \
-	api-demo web-build site-demo dev production-database
+	api-demo web-build site-demo dev \
+	production-database cloudflare-login cloudflare-logout deploy-edge
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -99,3 +100,13 @@ dev: web-build ## Run the same programs at http://127.0.0.1:8787 until Ctrl-C
 
 production-database: ## Prepare the production database, in your own terminal
 	@$(RUN) python apps/api/devtools/production_database.py
+
+cloudflare-login: ## Let this repository's wrangler deploy to your Cloudflare account
+	@$(RUN) python apps/api/devtools/edge.py login
+
+cloudflare-logout: ## Take that right away again
+	@$(RUN) python apps/api/devtools/edge.py logout
+
+# make passes API_ORIGIN and DRY_RUN on as environment variables, so no shell reads them.
+deploy-edge: web-build ## Deploy the site: API_ORIGIN=https://..., and DRY_RUN=1 to only check
+	@$(RUN) python apps/api/devtools/edge.py deploy

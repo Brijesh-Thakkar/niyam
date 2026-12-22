@@ -1,6 +1,5 @@
 """Runs the site on this computer: the built page and the edge Worker, in wrangler."""
 
-import shutil
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -12,39 +11,10 @@ from typing import IO
 
 from http_client import get
 from processes import running
+from wrangler import EDGE, wrangler_command, wrangler_environment
 
 REPOSITORY = Path(__file__).resolve().parents[3]
-EDGE = REPOSITORY / "apps" / "edge"
-WRANGLER = REPOSITORY / "node_modules" / "wrangler" / "bin" / "wrangler.js"
 CACHE = REPOSITORY / ".cache" / "wrangler"
-
-
-def _wrangler_environment(key: str, home: Path) -> dict[str, str]:
-    """A small environment, so that no Cloudflare login or token of the user is in it."""
-    node = shutil.which("node")
-    if node is None:
-        raise RuntimeError("Node is not installed. See the README.")
-    return {
-        "PATH": str(Path(node).parent),
-        "HOME": str(home),
-        "TMPDIR": str(home),
-        "XDG_CONFIG_HOME": str(home),
-        "XDG_CACHE_HOME": str(home),
-        # wrangler takes only the secrets that wrangler.jsonc names. The key is never in a file
-        # or in the list of running commands.
-        "EDGE_SIGNING_KEY": key,
-        "WRANGLER_CACHE_DIR": str(home / "cache"),
-        "WRANGLER_LOG_PATH": str(home / "logs"),
-        "WRANGLER_REGISTRY_PATH": str(home / "registry"),
-        "WRANGLER_SEND_METRICS": "false",
-        "WRANGLER_SEND_ERROR_REPORTS": "false",
-        "WRANGLER_HIDE_BANNER": "true",
-        # Don't ask Cloudflare for a sample of what it knows about a visitor.
-        "CLOUDFLARE_CF_FETCH_ENABLED": "false",
-        # Local pages for looking into the Worker and its requests. We don't use them.
-        "X_LOCAL_EXPLORER": "false",
-        "X_LOCAL_OBSERVABILITY": "false",
-    }
 
 
 @contextmanager
@@ -55,10 +25,11 @@ def running_worker(*, port: int, api_port: int, key: str, log: IO[str]) -> Itera
     CACHE.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=CACHE, prefix="run-") as folder:
         home = Path(folder)
-        environment = _wrangler_environment(key, home)
+        # wrangler takes only the secrets that wrangler.jsonc names. The key is never in a file
+        # or in the list of running commands.
+        environment = {**wrangler_environment(home), "EDGE_SIGNING_KEY": key}
         command = [
-            str(Path(environment["PATH"]) / "node"),
-            str(WRANGLER),
+            *wrangler_command(),
             "dev",
             "--local",
             "--ip=127.0.0.1",
