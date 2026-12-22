@@ -1,0 +1,10 @@
+# Send nothing to the image build except what apps/api/Dockerfile needs.
+*
+!pyproject.toml
+!uv.lock
+!apps/api/pyproject.toml
+!apps/api/src
+!packages/core/pyproject.toml
+!packages/core/src
+**/__pycache__
+**/.env*
