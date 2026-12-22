@@ -2,7 +2,10 @@
 
 [dependency-groups]
 dev = [
+    "hypothesis==6.175.0",
     "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
     "ruff==0.17.7",
 ]
 
@@ -47,3 +50,19 @@ warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 files = ["packages"]
 cache_dir = ".cache/mypy"
+
+[tool.pytest]
+strict = true
+testpaths = ["packages"]
+addopts = ["--import-mode=importlib"]
+filterwarnings = ["error"]
+cache_dir = ".cache/pytest"
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["niyam_core"]
+
+[tool.coverage.report]
+fail_under = 85  # PRD 16, "Test expectations"
+show_missing = true
+skip_empty = true
