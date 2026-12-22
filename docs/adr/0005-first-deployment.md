@@ -13,7 +13,7 @@ The site needs a public home that costs nothing, holds no long-lived cloud key i
 - **One private file for secrets,** outside the repository, with mode 600. Commands read only the value that they need. Errors show their type and never their text.
 - **The builder deploys the Worker by hand.** The key goes to wrangler through standard input. The Cloudflare login has its own folder and only the rights to deploy.
 - **Render deploys `main` only after every check has passed.**
-- **A small image.** Its base is pinned by digest. It has no package manager for Python, compiler or tests, runs as a numeric user, and works with a read-only file system.
+- **A small image.** Its base is pinned by digest. Pin the tag's own multi-platform digest, not the digest of one platform. It has no package manager for Python, compiler or tests, runs as a numeric user, and works with a read-only file system.
 - **CI builds, runs and scans the image,** and scans it again every week. A critical or high vulnerability with a fix fails the job.
 - **A rough limit at the edge:** 30 API requests per address in 60 seconds. If the limiter is missing or fails, the Worker refuses.
 
