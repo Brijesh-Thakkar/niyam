@@ -44,6 +44,10 @@ jobs:
           checksum: 0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab
           require-checksums: true
           enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
       - run: make setup
       - run: make check
       - name: Confirm that no tracked file changed
@@ -86,7 +90,7 @@ jobs:
           checksum: 0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab
           require-checksums: true
           enable-cache: false
-      - run: make setup
+      - run: make setup-python
       # Unlike `make workflows`, this runs online, so it can also find commits that don't
       # belong to the action's repository and actions with known vulnerabilities.
       - name: Scan workflows with zizmor, online
