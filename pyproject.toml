@@ -1,5 +1,10 @@
 # Workspace root. It is not a package itself: each member has its own pyproject.toml.
 
+[dependency-groups]
+dev = [
+    "ruff==0.17.7",
+]
+
 [tool.uv]
 required-version = ">=0.13.15"
 # SEC-23: ignore releases from the last 7 days. For an urgent security fix,
@@ -8,3 +13,26 @@ exclude-newer = "7 days"
 
 [tool.uv.workspace]
 members = ["packages/core"]
+
+[tool.ruff]
+line-length = 100
+cache-dir = ".cache/ruff"
+src = ["packages/*/src"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle and Pyflakes
+    "I",            # import order
+    "UP",           # modern syntax
+    "B",            # likely bugs
+    "SIM",          # needless complexity
+    "ANN",          # missing type annotations
+    "BLE", "E722",  # blind and bare except
+    "DTZ",          # naive datetimes
+    "S",            # common security mistakes
+    "PT",           # pytest style
+    "RUF",          # includes unused noqa comments
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]  # pytest uses assert
