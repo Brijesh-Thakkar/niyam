@@ -1,0 +1,100 @@
+# Niyam: working rules for Claude Code
+
+Niyam answers questions about Reserve Bank of India (RBI) rules. Every sentence is tied to an exact paragraph, for the right type of bank, on the right date. It refuses when the evidence is weak, and shows what changed when a rule changes. It also compares a small fine-tuned model with large API models on accuracy and cost. `docs/PRD.md` is the source of truth. Refer to its requirement IDs (such as COR-23), and do only the task you were given.
+
+## Ten non-negotiables (word for word from the PRD)
+
+1. The model never supplies rule text, paragraph numbers or dates that the user sees as RBI's words. Those come from the database.
+2. Filter by type of bank and date **before** searching, never after.
+3. No answer without a paragraph that supports it. Refusing is a correct outcome.
+4. Drafts, repealed rules and rules not yet in force are never presented as current law.
+5. No change reaches the public corpus until a person has approved it.
+6. Fine-tuning teaches behaviour (cite, compare, refuse). It is never used to teach the rules themselves.
+7. The scoring code and baselines exist before the answering pipeline does.
+8. Test questions are never used for tuning or training.
+9. No secret in the repository, logs, prompts or results. No long-lived cloud keys where OIDC works.
+10. The product says on every page that it is a student project, is not affiliated with RBI, and is not legal advice.
+
+## Guard check: run at the start of every session, before anything else
+
+```bash
+pwd; git status --short; git log --oneline
+echo "HOME:"; findmnt -no TARGET,FSTYPE,VFS-OPTIONS -T "$HOME"
+echo "REAL WRITABLE LOCATIONS:"
+findmnt -rn -o TARGET,FSTYPE,VFS-OPTIONS | awk '$3 ~ /^rw/ && $2 !~ /^(tmpfs|ramfs|proc|sysfs|devtmpfs|devpts|mqueue|cgroup2?|autofs)$/ {print "WRITABLE:", $1, $2}'
+```
+
+It is GUARD ON only if all of these are true:
+
+- `pwd` is `/home/brijesh-thakkar/niyam`.
+- HOME is `tmpfs`, or its options start with `ro`.
+- There is at least one WRITABLE line, and every one is `/home/brijesh-thakkar/niyam`, a path inside it, or exactly `/home/brijesh-thakkar/.claude/tmp/claude-1000`.
+
+Anything else, including an error or empty output, is GUARD OFF. Stop and show the output.
+
+## Hard boundary
+
+- Work only inside this repository. Never create, edit, move or delete anything outside it: no home folder files, no global git, npm or uv config, no other projects.
+- No sudo and no global installs. If a tool is missing, stop and give the command for the builder to run.
+- Never edit `.claude/settings.local.json` or weaken the sandbox. If the sandbox blocks something you need, stop and explain.
+- Never use Docker, D-Bus, systemd, an SSH agent or any other local socket to do something outside this repository.
+- Don't push, create a GitHub repository, or call `gh`. The builder does that.
+
+## Commit rule
+
+- Commit after every smallest complete change: one file, one function with its tests, or one config change. Never batch unrelated changes.
+- Stage files by name. Never use `git add .` or `git add -A`.
+- Before each commit, run `git diff --cached --name-only` and check that it lists only files you meant to commit.
+- `make check` must pass before every commit. Put a function and its tests in the same commit so no commit is broken.
+- Conventional commit messages. Never amend, squash, rebase or force.
+
+**Sandbox placeholders.** Files such as `.bashrc`, `.gitconfig`, `.gitmodules`, `.idea`, `.vscode`, `.mcp.json` and `.zshrc` appear in `git status` inside the sandbox. Never stage, edit, delete or add them to `.gitignore`. If you need to create a file with one of those names, stop and ask. To check for a clean tree, use `git status --short --untracked-files=no`, and list any untracked file that isn't a placeholder.
+
+## Commands
+
+```bash
+make setup    # install the locked dependencies into .venv
+make fmt      # format and apply safe lint fixes (changes files)
+make lint     # Ruff lint
+make types    # mypy strict
+make test     # pytest with branch coverage
+make check    # lint, format check, types and tests; never changes files
+```
+
+The Makefile uses `.cache/bin/uv` if it exists, otherwise `uv` on PATH. Caches and Python stay in `.cache/`, which git ignores.
+
+## Coding rules
+
+- Typed Python that passes mypy strict. No bare `except`.
+- No naive datetimes. Business code never calls `datetime.now()` or `date.today()`: take a `Clock` from `niyam_core.clock`.
+- Store and compare instants in UTC. A legal date starts at 00:00 IST, which is 18:30 UTC the day before.
+- No network in unit tests.
+- Write the tests first. Never weaken a check to make a test pass.
+- Never write RBI rule text from memory. It comes only from the stored corpus.
+- Never invent results. Don't say something passed without showing its output.
+- Look up current stable versions, and pin them in `uv.lock`. Skip releases from the last 7 days unless they fix a security problem (SEC-23).
+
+## Target layout (PRD 5.4)
+
+Create a folder only when it has content.
+
+```text
+niyam/
+  CLAUDE.md  README.md  SECURITY.md  LICENSE
+  docs/            PRD.md  threat-model.md  annotation-guide.md  rbi-permission.md  adr/  learning/  runbooks/
+  apps/
+    api/           FastAPI service
+    edge/          Cloudflare Worker
+    web/           React app
+    slm/           Modal app: vLLM behind a one-route proxy
+  packages/
+    core/          schemas, IDs, dates, canonical JSON
+    corpus/        fetch, parse, version, compare, release
+    retrieval/     filters, BM25, vectors, fusion, rerank
+    answering/     gateway, prompts, evidence gate, verifier
+    alerts/        change detection and change cards
+    evals/         scoring, baselines, statistics, red team
+    training/      dataset builder, LoRA training
+  results/         committed evaluation results with metadata
+  .github/workflows/
+```
