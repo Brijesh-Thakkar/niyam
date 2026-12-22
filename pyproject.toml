@@ -4,6 +4,7 @@
 dev = [
     "hypothesis==6.175.0",
     "mypy==2.4.1",
+    "pixeltable-pgserver==0.7.2",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "ruff==0.17.7",
@@ -22,7 +23,7 @@ members = ["apps/api", "packages/core"]
 [tool.ruff]
 line-length = 100
 cache-dir = ".cache/ruff"
-src = ["apps/*/src", "packages/*/src"]
+src = ["apps/*/src", "apps/*/devtools", "packages/*/src"]
 # Python only: leave the docs and Claude Code settings alone.
 extend-exclude = ["*.md", ".claude"]
 
@@ -63,6 +64,7 @@ cache_dir = ".cache/mypy"
 strict = true
 testpaths = ["apps", "packages"]
 addopts = ["--import-mode=importlib"]
+pythonpath = ["apps/api/devtools"]
 filterwarnings = ["error"]
 cache_dir = ".cache/pytest"
 
