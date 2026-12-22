@@ -113,4 +113,5 @@ jobs:
         with:
           scan-args: |-
             --lockfile=uv.lock
+            --lockfile=package-lock.json
             --allow-no-lockfiles=false
