@@ -1,0 +1,25 @@
+# The API on Render's free plan. Field names: https://render.com/docs/blueprint-spec
+#
+# `sync: false` means that Render asks for the value once, when the Blueprint is created. The
+# values stay in Render (SEC-21). Never add the owner's database address here or in Render: the
+# running API must not be able to change tables (SEC-19).
+#
+# Render sets PORT itself. Pull request previews are off because `previews` is missing.
+services:
+  - type: web
+    name: niyam-rules-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass # only after every check on the commit has passed
+    envVars:
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        sync: false
+      - key: EDGE_SIGNING_KEY
+        sync: false
