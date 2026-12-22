@@ -55,6 +55,7 @@ Other projects' containers may be running. The command skips `nsfs`, which holds
 - The pre-commit hook scans staged changes for secrets. Never bypass it with `--no-verify`.
 - If gitleaks, zizmor or OSV-Scanner reports something, fix the cause. Never add an ignore rule or an exception without asking.
 - Conventional commit messages. Never amend, squash, rebase or force.
+- No commit message or pull request text may contain a `Co-Authored-By` line, a "Generated with" line, or any mention of Claude as an author.
 
 **Sandbox placeholders.** Files such as `.bashrc`, `.gitconfig`, `.gitmodules`, `.idea`, `.vscode`, `.mcp.json` and `.zshrc` appear in `git status` inside the sandbox. Never stage, edit, delete or add them to `.gitignore`. If you need to create a file with one of those names, stop and ask. To check for a clean tree, use `git status --short --untracked-files=no`, and list any untracked file that isn't a placeholder.
 
