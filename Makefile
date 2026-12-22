@@ -31,5 +31,7 @@ types:
 
 test:
 	$(RUN) pytest --cov
+	@# PRD 16: date logic needs 100% line and branch coverage.
+	$(RUN) coverage report --include='*/niyam_core/clock.py' --fail-under=100
 
 check: lint format-check types test ## Everything that must pass before a commit; never changes files
