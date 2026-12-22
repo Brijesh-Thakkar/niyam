@@ -30,7 +30,7 @@ RUN := $(UV) run --locked --all-packages
 .DEFAULT_GOAL := check
 .PHONY: setup setup-python setup-web fmt lint format-check types test \
 	web-lint web-format-check web-types web-test check secrets workflows audit \
-	api-demo web-build site-demo dev
+	api-demo web-build site-demo dev production-database
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -93,3 +93,9 @@ site-demo: web-build ## Run the page, Worker, API and Postgres for a moment, and
 
 dev: web-build ## Run the same programs at http://127.0.0.1:8787 until Ctrl-C
 	$(RUN) python apps/api/devtools/dev.py
+
+# The next commands are for the builder only. They need NIYAM_SECRETS_FILE, the path of a file
+# outside this repository. See docs/runbooks/first-deployment.md.
+
+production-database: ## Prepare the production database, in your own terminal
+	@$(RUN) python apps/api/devtools/production_database.py
