@@ -1,26 +1,48 @@
-# Uses the project-local uv and gitleaks if they exist, otherwise the ones on PATH.
+# Uses the project-local uv, gitleaks and Node if they exist, otherwise the ones on PATH.
 REPO := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 LOCAL_UV := $(REPO)/.cache/bin/uv
 UV := $(if $(wildcard $(LOCAL_UV)),$(LOCAL_UV),uv)
 LOCAL_GITLEAKS := $(REPO)/.cache/bin/gitleaks
 GITLEAKS := $(if $(wildcard $(LOCAL_GITLEAKS)),$(LOCAL_GITLEAKS),gitleaks)
+LOCAL_NODE := $(REPO)/.cache/node/bin
+NPM := $(if $(wildcard $(LOCAL_NODE)/npm),$(LOCAL_NODE)/npm,npm)
+# npm and the tools it starts look for `node` on PATH.
+export PATH := $(if $(wildcard $(LOCAL_NODE)/node),$(LOCAL_NODE):)$(PATH)
 
 # Keep downloads and Python inside the repository unless the caller chose otherwise.
 export UV_CACHE_DIR ?= $(REPO)/.cache/uv
 export UV_PYTHON_INSTALL_DIR ?= $(REPO)/.cache/uv-python
 
+# The same for npm and wrangler: their caches, settings and logs. Neither may call home.
+export npm_config_cache := $(REPO)/.cache/npm
+export npm_config_userconfig := $(REPO)/.cache/npm/npmrc
+export npm_config_update_notifier := false
+export npm_config_fund := false
+export WRANGLER_CACHE_DIR := $(REPO)/.cache/wrangler/cache
+export WRANGLER_LOG_PATH := $(REPO)/.cache/wrangler/logs
+export WRANGLER_REGISTRY_PATH := $(REPO)/.cache/wrangler/registry
+export WRANGLER_SEND_METRICS := false
+export WRANGLER_SEND_ERROR_REPORTS := false
+
 # --locked fails if uv.lock is out of date, instead of changing it.
 RUN := $(UV) run --locked --all-packages
 
 .DEFAULT_GOAL := check
-.PHONY: setup fmt lint format-check types test check secrets workflows audit api-demo
+.PHONY: setup setup-python setup-web fmt lint format-check types test \
+	web-lint web-format-check web-types check secrets workflows audit api-demo
 
-setup: ## Install the locked dependencies into .venv
+setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
+
+setup-python:
 	$(UV) sync --locked --all-packages
+
+setup-web:
+	$(NPM) ci
 
 fmt: ## Format and apply safe lint fixes (changes files)
 	$(RUN) ruff check --fix .
 	$(RUN) ruff format .
+	$(NPM) run --silent format
 
 lint:
 	$(RUN) ruff check .
@@ -36,7 +58,17 @@ test:
 	@# Date logic (PRD 16) and request signing need 100% line and branch coverage.
 	$(RUN) coverage report --include='*/niyam_core/clock.py,*/niyam_api/signing.py' --fail-under=100
 
-check: lint format-check types test ## Everything that must pass before a commit; never changes files
+web-lint:
+	$(NPM) run --silent lint
+
+web-format-check:
+	$(NPM) run --silent format:check
+
+web-types:
+	$(NPM) run --silent types
+
+# Everything that must pass before a commit. It never changes files.
+check: lint format-check types test web-lint web-format-check web-types
 
 secrets: ## Scan the full git history for secrets
 	$(GITLEAKS) git --redact --verbose --no-banner $(REPO)
