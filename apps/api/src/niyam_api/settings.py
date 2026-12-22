@@ -58,7 +58,7 @@ class Settings(BaseSettings):
 def load_settings() -> Settings:
     """Read the settings, or raise ``SettingsError`` naming what is wrong but never its value."""
     try:
-        return Settings()  # type: ignore[call-arg] - the values come from the environment
+        return Settings()  # type: ignore[call-arg]  # values come from the environment
     except ValidationError as error:
         problems = [
             f"{'.'.join(str(part) for part in item['loc']).upper()}: {item['msg']}"
