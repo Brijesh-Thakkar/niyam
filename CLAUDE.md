@@ -56,19 +56,22 @@ Anything else, including an error or empty output, is GUARD OFF. Stop and show t
 ## Commands
 
 ```bash
-make setup    # install the locked dependencies into .venv
+make setup    # install the locked dependencies into .venv and node_modules
 make fmt      # format and apply safe lint fixes (changes files)
 make lint     # Ruff lint
 make types    # mypy strict
 make test     # pytest with branch coverage
-make check    # lint, format check, types and tests; never changes files
+make web-lint web-types web-test  # ESLint, tsc and Vitest for apps/edge and apps/web
+make check    # lint, format check, types and tests, for Python and TypeScript; never changes files
 make secrets  # scan the full git history with gitleaks
 make workflows  # scan .github with zizmor, offline
 make audit    # both security scans
 make api-demo # run the API and Postgres briefly, and show signed and unsigned requests
+make site-demo # run the page, Worker, API and Postgres briefly, and check them
+make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
-The Makefile uses uv and gitleaks from `.cache/bin/` if they exist, otherwise from PATH. Caches and Python stay in `.cache/`, which git ignores.
+The Makefile uses uv and gitleaks from `.cache/bin/` and Node from `.cache/node/bin/` if they exist, otherwise from PATH. Caches and Python stay in `.cache/`, which git ignores. Run npm through the Makefile, or put `.cache/node/bin` first on PATH and set `npm_config_cache` to `.cache/npm`.
 
 Database tests start their own Postgres 18 under `.cache/postgres` and delete it afterwards. To use another server, set `NIYAM_TEST_DATABASE_URL` to its superuser URL. It must be version 18 too. The tests create and drop databases and roles there, so never point it at a real one.
 
@@ -79,11 +82,14 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - Store and compare instants in UTC. A legal date starts at 00:00 IST, which is 18:30 UTC the day before.
 - No network in unit tests. Database tests use real Postgres, never SQLite or mocks.
 - Every API route needs a rule in `niyam_api/access.py` (SEC-04). A change to request signing must also change `contracts/request-signing/`.
+- The Worker forwards only the routes it names, builds each request from scratch, and checks each response strictly. The security headers live only in `apps/edge/src/security-headers.ts` (SEC-17).
+- TypeScript is strict. Never put a string into the page as HTML (SEC-07), and never load anything from another site.
+- npm packages use exact versions and never run install scripts. If one needs its script, stop and ask.
 - Never log query strings, bodies, headers, signatures, full IP addresses or the text of an error (OPS-02).
 - Write the tests first. Never weaken a check to make a test pass.
 - Never write RBI rule text from memory. It comes only from the stored corpus.
 - Never invent results. Don't say something passed without showing its output.
-- Look up current stable versions, and pin them in `uv.lock`. Skip releases from the last 7 days unless they fix a security problem (SEC-23).
+- Look up current stable versions, and pin them in `uv.lock` or `package-lock.json`. Skip releases from the last 7 days unless they fix a security problem (SEC-23).
 
 ## Target layout (PRD 5.4)
 
