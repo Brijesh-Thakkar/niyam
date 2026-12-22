@@ -35,10 +35,17 @@ select = [
     "ANN",          # missing type annotations
     "BLE", "E722",  # blind and bare except
     "DTZ",          # naive datetimes
+    "TID251",       # banned calls, listed below
     "S",            # common security mistakes
     "PT",           # pytest style
     "RUF",          # includes unused noqa comments
 ]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.now".msg = "Take a Clock from niyam_core.clock and call clock.now()."
+"datetime.datetime.today".msg = "Take a Clock from niyam_core.clock and call today_ist(clock)."
+"datetime.datetime.utcnow".msg = "Take a Clock from niyam_core.clock and call clock.now()."
+"datetime.date.today".msg = "Take a Clock from niyam_core.clock and call today_ist(clock)."
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]  # pytest uses assert

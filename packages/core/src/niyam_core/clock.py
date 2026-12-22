@@ -25,7 +25,7 @@ class SystemClock:
 
     def now(self) -> datetime:
         """Return the current instant in UTC."""
-        return datetime.now(UTC)
+        return datetime.now(UTC)  # noqa: TID251 - the one allowed call
 
 
 class FixedClock:
