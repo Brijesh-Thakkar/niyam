@@ -2,7 +2,7 @@
 #   docker build --file apps/api/Dockerfile .
 # Nothing here is secret: every secret comes from the host when the container starts (SEC-21).
 
-FROM python:3.14-slim-trixie@sha256:7fcbf556c6f7b90df09c8b23829c16808fb47c6ea7805db65c9e3d8415014659 AS base
+FROM python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS base
 
 FROM base AS build
 ADD --checksum=sha256:0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab \
