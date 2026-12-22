@@ -10,11 +10,13 @@ The server listens only on a unix socket. Its data is under .cache/ and is delet
 import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from importlib.util import find_spec
 from pathlib import Path
+from secrets import token_hex
 from tempfile import TemporaryDirectory
 
-from sqlalchemy import URL
+from sqlalchemy import URL, create_engine, text
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 DATA_ROOT = REPOSITORY / ".cache" / "postgres"
@@ -73,3 +75,45 @@ def local_postgres() -> Iterator[URL]:
         finally:
             if (data / "postmaster.pid").exists():
                 _run("pg_ctl", "stop", "-w", "-m", "immediate", "-D", str(data))
+
+
+@dataclass(frozen=True)
+class DatabaseUrls:
+    """One new, empty database, as seen by each role."""
+
+    superuser: URL
+    owner: URL
+    api: URL
+
+
+@contextmanager
+def new_database(server: URL) -> Iterator[DatabaseUrls]:
+    """Create an empty database owned by a role that isn't a superuser. Drop it at the end."""
+    name = f"niyam_{token_hex(6)}"
+    engine = create_engine(server, isolation_level="AUTOCOMMIT")
+    try:
+        with engine.connect() as connection:
+            known = connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = 'niyam_owner'"))
+            if not known:
+                connection.execute(text("CREATE ROLE niyam_owner LOGIN CREATEROLE"))
+            connection.execute(text(f"CREATE DATABASE {name} OWNER niyam_owner"))
+        try:
+            database = server.set(database=name)
+            yield DatabaseUrls(
+                superuser=database,
+                owner=database.set(username="niyam_owner", password=None),
+                api=database.set(username="niyam_api", password=None),
+            )
+        finally:
+            with engine.connect() as connection:
+                connection.execute(text(f"DROP DATABASE {name} WITH (FORCE)"))
+    finally:
+        engine.dispose()
+
+
+def allow_api_login(server: URL) -> None:
+    """Let the API role sign in, as an operator does once for a real database."""
+    engine = create_engine(server, isolation_level="AUTOCOMMIT")
+    with engine.connect() as connection:
+        connection.execute(text("ALTER ROLE niyam_api LOGIN"))
+    engine.dispose()
