@@ -1,0 +1,11 @@
+.claude/settings.local.json
+.claude/worktrees/
+.cache/
+.venv/
+__pycache__/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.coverage
