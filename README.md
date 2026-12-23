@@ -71,9 +71,9 @@ The site is live. Tick each of these once it has been confirmed there:
 - [ ] **Security headers on Cloudflare.** `make smoke` checks them on the page and on `/api/v1/meta`.
 - [ ] **A sleeping API.** Let the API fall asleep, open the page, and check that it goes from "waking up" to "working" within 90 seconds.
 
-## Test the two risky parts
+## Test the risky parts
 
-These two are for the builder. The first can also be started by hand in GitHub Actions, as the workflow `rbi-access`:
+These are for the builder. The first can also be started by hand in GitHub Actions, as the workflow `rbi-access`:
 
 ```bash
 make rbi-access      # can this computer open RBI's pages? one request at a time, for about a minute
