@@ -26,7 +26,7 @@ members = ["apps/api", "packages/core", "packages/corpus"]
 [tool.ruff]
 line-length = 100
 cache-dir = ".cache/ruff"
-src = ["apps/*/src", "apps/*/devtools", "packages/*/src"]
+src = ["apps/*/src", "apps/*/devtools", "packages/*/src", "packages/*/devtools"]
 # Python only: leave the docs and Claude Code settings alone.
 extend-exclude = ["*.md", ".claude"]
 
@@ -67,7 +67,7 @@ cache_dir = ".cache/mypy"
 strict = true
 testpaths = ["apps", "packages"]
 addopts = ["--import-mode=importlib"]
-pythonpath = ["apps/api/devtools"]
+pythonpath = ["apps/api/devtools", "packages/corpus/devtools"]
 filterwarnings = ["error"]
 cache_dir = ".cache/pytest"
 
