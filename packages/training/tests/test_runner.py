@@ -141,6 +141,18 @@ def test_no_secret_reaches_a_step(run: Runner, monkeypatch: pytest.MonkeyPatch) 
     assert seen["HF_HUB_OFFLINE"] == "1"
 
 
+@pytest.mark.parametrize("offline", [True, False])
+def test_no_step_loads_kernels_from_hugging_face(
+    run: Runner, monkeypatch: pytest.MonkeyPatch, offline: bool
+) -> None:
+    monkeypatch.setenv("USE_HUB_KERNELS", "YES")
+
+    code = "import os; print(os.environ['USE_HUB_KERNELS'])"
+    assert run.step("show", python(code), 1, offline=offline)
+
+    assert (run.logs / "show.log").read_text() == "NO\n"
+
+
 class PretendRunner(Runner):
     """Records each command, and writes what the real step would have written."""
 

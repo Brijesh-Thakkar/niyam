@@ -106,6 +106,9 @@ class Runner:
             "UV_CACHE_DIR": str(self.scratch / "uv-cache"),
             "UV_PYTHON_INSTALL_DIR": str(self.scratch / "python"),
             "HF_HOME": str(self.scratch / "huggingface"),
+            # These kernels are compiled code that we haven't pinned (DATA-01), and the offline
+            # steps can't fetch them.
+            "USE_HUB_KERNELS": "NO",
             "HF_HUB_DISABLE_TELEMETRY": "1",
             "DO_NOT_TRACK": "1",
             "VLLM_NO_USAGE_STATS": "1",
