@@ -53,7 +53,7 @@ def expected_headers(text: str) -> dict[str, str]:
 
 
 def _error_code(reply: Reply) -> str:
-    """Return the Worker's own word for a problem, and nothing else from the body."""
+    """Return the server's own word for a problem, and nothing else from the body."""
     try:
         code = json.loads(reply.body)["error"]["code"]
     except ValueError, KeyError, TypeError:
@@ -120,6 +120,13 @@ def check_site(
     if reply.status == 401:
         print("         401 means that the path was changed on the way, that this key isn't the")
         print("         API's, or that this computer's clock is wrong.")
+    # The API stores the nonce of every signed request, so this one needs the database too.
+    if reply.status == 503 and _error_code(reply) == "unavailable":
+        print("         The API is awake, but it can't use its database. Compare DATABASE_URL in")
+        print('         Render with your file: see "If it doesn\'t start" in the runbook.')
+    elif _error_code(meta) == "unavailable":
+        print("         The API answered here, so in step 2 the Worker itself refused. Look at its")
+        print("         settings and its log in Cloudflare.")
     return checks.all_passed
 
 

@@ -18,6 +18,7 @@ from site_demo import META
 SITE, API = "https://site.example.com", "https://api.example.com"
 HEADERS = {"content-security-policy": "default-src 'none'", "referrer-policy": "no-referrer"}
 WAKING = Reply(503, HEADERS, '{"error": {"code": "waking"}}')
+UNAVAILABLE = Reply(503, HEADERS, '{"error": {"code": "unavailable"}}')
 
 
 @pytest.fixture(scope="module")
@@ -121,13 +122,37 @@ def test_it_gives_up_after_two_minutes(
     assert sum(site.pauses) == smoke.WAKE_SECONDS
 
 
-def test_a_site_that_is_not_waking_is_not_waited_for(api_port: int, key: str) -> None:
+def test_an_api_without_its_database_is_not_waited_for(
+    database: DatabaseUrls, key: str, capfd: pytest.CaptureFixture[str]
+) -> None:
+    # As when the end of DATABASE_URL was lost on its way to Render.
+    cut_off = database.api.set(database="niy")
+    with TemporaryFile("w+") as log, running_api(cut_off, key, log) as port:
+        site = Site(port)
+        site.meta = [UNAVAILABLE]
+
+        assert not site.check(key)
+
+    assert site.pauses == []
+    output = "".join(capfd.readouterr())
+    assert "GET /api/v1/meta -> 401, expected 401" in output
+    assert "The API is awake, but it can't use its database." in output
+    assert "the Worker itself refused" not in output
+    assert_nothing_secret(site, key, output)
+
+
+def test_a_worker_that_refuses_by_itself_does_not_blame_the_database(
+    api_port: int, key: str, capfd: pytest.CaptureFixture[str]
+) -> None:
     site = Site(api_port)
-    site.meta = [Reply(503, HEADERS, '{"error": {"code": "unavailable"}}')]
+    site.meta = [UNAVAILABLE]
 
     assert not site.check(key)
 
     assert site.pauses == []
+    output = "".join(capfd.readouterr())
+    assert "the Worker itself refused" in output
+    assert "can't use its database" not in output
 
 
 def test_a_failure_shows_no_secret(
