@@ -75,10 +75,12 @@ make audit    # both security scans
 make api-demo # run the API and Postgres briefly, and show signed and unsigned requests
 make site-demo # run the page, Worker, API and Postgres briefly, and check them
 make kaggle-notebook  # rebuild the Kaggle notebook after any change in packages/training
+make ingest PAGE=name FILE=path  # keep an RBI page that the builder saved from a browser
+make originals # list the RBI pages that we keep in data/, and check every hash
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
-For the builder and CI only: `make rbi-access`, which opens RBI's site. Never run it, and never open an RBI page with any tool.
+For the builder and CI only: `make rbi-access`. For the builder only: `make fetch PAGES="name name"` or `PAGES=all`. Both open RBI's site. Never run them, and never open an RBI page with any tool.
 
 For the builder only: `make try-workers-ai`, `production-database`, `cloudflare-login`, `cloudflare-logout`, `deploy-edge` and `smoke`. Never run them, except `deploy-edge` with `DRY_RUN=1` and a random key in a temporary file. Never read the file in `NIYAM_SECRETS_FILE`. Only CI builds the image.
 
