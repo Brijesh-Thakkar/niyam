@@ -27,7 +27,6 @@ ACCOUNT = "0123456789abcdef" * 2
 TOKEN = "fake-token-" + "x" * 29
 CLOCK = FixedClock(datetime(2026, 12, 23, 6, 30, tzinfo=UTC))
 GEMMA = "@cf/google/gemma-4-26b-a4b-it"
-QWEN = "@cf/qwen/qwen3-30b-a3b-fp8"
 GPT = "@cf/openai/gpt-oss-20b"
 RERANKER = "@cf/baai/bge-reranker-base"
 
@@ -164,14 +163,14 @@ def test_everything_works(cloudflare: Cloudflare, run: Callable[[], tuple[int, A
     assert results["complete"] is True
     assert "not a benchmark" in results["what_this_is"]
     calls = results["calls"]
-    assert len(calls) == 10
+    assert len(calls) == 8
     assert all(call["works"] for call in calls)
     assert calls[0]["vector_size"] == 3
     assert calls[0]["matching_is_higher"] is True
     assert calls[3]["right_paragraph_first"] is True
     answers = calls[4:]
-    assert [call["model"] for call in answers] == [GEMMA, GEMMA, QWEN, QWEN, GPT, GPT]
-    assert [call["refused"] for call in answers] == [False, True] * 3
+    assert [call["model"] for call in answers] == [GEMMA, GEMMA, GPT, GPT]
+    assert [call["refused"] for call in answers] == [False, True] * 2
     assert {call["response_format"] for call in answers} == {"followed"}
     # 500 tokens in and 100 out, at Gemma's prices.
     assert answers[0]["neurons_estimated"] == pytest.approx(7.273)
@@ -191,7 +190,7 @@ def test_each_model_gets_the_schema_where_its_docs_put_it(
 
     formats = {model: body["response_format"] for model, body in cloudflare.asked[4:]}
     assert formats[GEMMA]["json_schema"]["schema"] == ANSWER_SCHEMA
-    assert formats[QWEN] == formats[GPT] == {"type": "json_schema", "json_schema": ANSWER_SCHEMA}
+    assert formats[GPT] == {"type": "json_schema", "json_schema": ANSWER_SCHEMA}
 
 
 def test_the_schema_and_the_check_name_the_same_fields() -> None:
@@ -238,13 +237,13 @@ def test_a_bad_answer_is_recorded_as_one(
     content: str,
     expected: dict[str, object],
 ) -> None:
-    cloudflare.answers[QWEN] = lambda _: chat(content)
+    cloudflare.answers[GPT] = lambda _: chat(content)
 
     code, results = run()
 
     assert code == 0
     call = results["calls"][6]
-    assert call["model"] == QWEN
+    assert call["model"] == GPT
     assert call["works"] is False
     assert call.items() >= expected.items()
     if call["json"] != "valid" or not call["has_the_right_fields"]:
@@ -258,8 +257,8 @@ def test_an_answer_to_the_question_without_one_does_not_work(
 
     _, results = run()
 
-    assert [call["works"] for call in results["calls"][8:]] == [True, False]
-    assert results["calls"][9]["refused"] is False
+    assert [call["works"] for call in results["calls"][6:]] == [True, False]
+    assert results["calls"][7]["refused"] is False
 
 
 @pytest.mark.parametrize(
@@ -298,7 +297,7 @@ def test_a_refused_response_format_is_recorded_and_the_model_asked_without_it(
     code, results = run()
 
     assert code == 0
-    refused, without, *_ = results["calls"][8:]
+    refused, without, *_ = results["calls"][6:]
     assert refused["problem"] == "refused"
     assert refused["http_status"] == 400
     assert refused["error_codes"] == [5006]
@@ -307,20 +306,22 @@ def test_a_refused_response_format_is_recorded_and_the_model_asked_without_it(
     assert without["works"] is True
 
 
+# Unknown, and retired. The second is what Cloudflare sent for a model in December 2026.
+@pytest.mark.parametrize(("status", "code"), [(400, 5007), (410, 5028)])
 def test_a_model_that_is_gone_is_recorded_and_the_rest_goes_on(
-    cloudflare: Cloudflare, run: Callable[[], tuple[int, Any]]
+    cloudflare: Cloudflare, run: Callable[[], tuple[int, Any]], status: int, code: int
 ) -> None:
-    cloudflare.answers[QWEN] = lambda _: error(400, 5007)
+    cloudflare.answers[GEMMA] = lambda _: error(status, code)
     cloudflare.answers[RERANKER] = lambda _: (502, b"<html>Bad gateway</html>")
 
-    code, results = run()
+    exit_code, results = run()
 
-    assert code == 0
+    assert exit_code == 0
     assert results["complete"] is True
-    assert len(results["calls"]) == 10
-    assert [call["error_codes"] for call in results["calls"] if call["model"] == QWEN] == [
-        [5007]
-    ] * 2
+    # One call for each question, and no second try.
+    assert len(results["calls"]) == 8
+    gone = [call for call in results["calls"] if call["model"] == GEMMA]
+    assert [(call["http_status"], call["error_codes"]) for call in gone] == [(status, [code])] * 2
     assert results["calls"][3]["problem"] == "refused"
     assert results["calls"][-1]["works"] is True
 

@@ -22,7 +22,6 @@ PRICES: Mapping[str, tuple[int, int]] = {
     "@cf/qwen/qwen3-embedding-0.6b": (1_075, 0),
     "@cf/baai/bge-reranker-base": (283, 0),
     "@cf/google/gemma-4-26b-a4b-it": (9_091, 27_273),
-    "@cf/qwen/qwen3-30b-a3b-fp8": (4_625, 30_475),
     "@cf/openai/gpt-oss-20b": (18_182, 27_273),
 }
 DAILY_ALLOCATION_USED = 3036
