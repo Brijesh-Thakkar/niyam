@@ -32,7 +32,7 @@ RUN := $(UV) run --locked --all-packages
 	web-lint web-format-check web-types web-test check secrets workflows audit \
 	api-demo web-build site-demo dev \
 	production-database cloudflare-login cloudflare-logout deploy-edge smoke \
-	rbi-access try-workers-ai
+	rbi-access try-workers-ai kaggle-notebook
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -122,3 +122,6 @@ rbi-access: ## Check whether this computer can open RBI's pages, slowly and once
 # This one asks for a Cloudflare account ID and token, and needs your own terminal.
 try-workers-ai: ## Check that the Workers AI calls work: one call for each case, not a benchmark
 	@$(RUN) python apps/api/devtools/try_workers_ai.py
+
+kaggle-notebook: ## Build the Kaggle notebook from packages/training. Commit the result
+	@$(RUN) python packages/training/devtools/build_notebook.py
