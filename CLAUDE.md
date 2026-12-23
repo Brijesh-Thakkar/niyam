@@ -77,6 +77,7 @@ make site-demo # run the page, Worker, API and Postgres briefly, and check them
 make kaggle-notebook  # rebuild the Kaggle notebook after any change in packages/training
 make ingest PAGE=name FILE=path  # keep an RBI page that the builder saved from a browser
 make originals # list the RBI pages that we keep in data/, and check every hash
+make parse    # parse those pages: text to data/parsed/, counts to results/v0.1/parse.json
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
@@ -100,6 +101,7 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - npm packages use exact versions and never run install scripts. If one needs its script, stop and ask.
 - A command that handles secrets runs inside `PrivateErrors` and reads them through `secrets_file` (both in `apps/api/devtools/`). A secret is never an argument, and never printed.
 - The Worker gets `API_ORIGIN` from `make deploy-edge`, never from `wrangler.jsonc`. The owner's database address never goes to Render (SEC-19).
+- `niyam_corpus/proof.py` checks that the parser lost nothing, so it never imports the parser, and its 99.5% is never lowered (COR-13). IDs come only from printed numbers. Problems are reported, never repaired.
 - Fetch RBI pages only through `niyam_corpus.fetch.Fetcher`. Test it with the local server in `packages/corpus/devtools/` and invented pages. Never weaken its pace, its hosts or its stop at a block (COR-01, COR-04).
 - **`packages/training` must never read, import or load test questions** (PRD 5.4). Task for Phase 3, when `packages/evals` exists: add the CI test that fails if it can.
 - `packages/training` has no GPU library in `uv.lock`, and nobody installs torch or downloads a model here. Only the builder runs `packages/training/kaggle/`, on Kaggle. Its code must work on Python 3.11.
