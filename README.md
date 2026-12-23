@@ -61,15 +61,15 @@ make smoke SITE=https://... API=https://...        # check the live site
 
 ### Check on the real services
 
-The site is live. Tick each of these once it has been confirmed there:
+The site is live, and each of these has been confirmed there. `make smoke` passed on 23 December 2026.
 
-- [ ] **The image.** Only CI builds it. The `container` job must pass on `main`.
-- [ ] **Certificates in a slim container.** The image sets `SSL_CERT_FILE`, and CI checks that the certificates load. Render must still connect to the real database.
-- [ ] **The API's database role.** `make production-database` sets it up, and proves that it can't create a table.
-- [ ] **The Worker's settings.** `make deploy-edge` sets `API_ORIGIN` and `EDGE_SIGNING_KEY`. Never set `LOCAL_DEVELOPMENT` there.
-- [ ] **Encoded paths through Render.** `make smoke` sends a signed request with `%2F` and `%28` in its path. A 401 means that a proxy may have changed the path.
-- [ ] **Security headers on Cloudflare.** `make smoke` checks them on the page and on `/api/v1/meta`.
-- [ ] **A sleeping API.** Let the API fall asleep, open the page, and check that it goes from "waking up" to "working" within 90 seconds.
+- [x] **The image.** Only CI builds it. The `container` job must pass on `main`.
+- [x] **Certificates in a slim container.** The image sets `SSL_CERT_FILE`, and CI checks that the certificates load. Render must still connect to the real database.
+- [x] **The API's database role.** `make production-database` sets it up, and proves that it can't create a table.
+- [x] **The Worker's settings.** `make deploy-edge` sets `API_ORIGIN` and `EDGE_SIGNING_KEY`. Never set `LOCAL_DEVELOPMENT` there.
+- [x] **Encoded paths through Render.** `make smoke` sends a signed request with `%2F` and `%28` in its path. A 401 means that a proxy may have changed the path.
+- [x] **Security headers on Cloudflare.** `make smoke` checks them on the page and on `/api/v1/meta`.
+- [x] **A sleeping API.** Let the API fall asleep, open the page, and check that it goes from "waking up" to "working" within 90 seconds.
 
 ## Test the risky parts
 

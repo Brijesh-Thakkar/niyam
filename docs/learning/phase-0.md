@@ -127,7 +127,7 @@ The CI log and the CodeQL alert are saved only on the builder's computer, in `.c
 - **RBI access:** one run from each place says nothing about next week. The letter to RBI was sent on 24 December 2026, with no reply yet.
 - **The AI models:** one call for each case shows that a call works, not how good a model is.
 - **The image:** the one that CI scanned isn't exactly the one that runs.
-- **The live site:** the README's list of live checks has no ticks yet.
+- **The live site:** every live check in the README is ticked, but nothing repeats them automatically.
 
 ## 5. Five interview questions
 
