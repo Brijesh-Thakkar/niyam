@@ -11,6 +11,7 @@ members = [
     "niyam-api",
     "niyam-core",
     "niyam-corpus",
+    "niyam-training",
 ]
 
 [manifest.dependency-groups]
@@ -547,6 +548,11 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "niyam-core", editable = "packages/core" },
 ]
+
+[[package]]
+name = "niyam-training"
+version = "0.1.0"
+source = { editable = "packages/training" }
 
 [[package]]
 name = "opentelemetry-api"

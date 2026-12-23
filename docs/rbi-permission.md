@@ -8,11 +8,11 @@ Until permission arrives, the public site has **no link to an inner RBI page**. 
 
 | Date sent | Address used | Reply | Conditions |
 |---|---|---|---|
-| not sent yet | | | |
+| 24 December 2026 | helpdoc@rbi.org.in | none yet | |
 
 ## Letter
 
-Fill in the two blanks before sending.
+The two blanks stay empty here, because they are personal details.
 
 > **Subject: Notice and request for permission to link to RBI web pages in a student project**
 >

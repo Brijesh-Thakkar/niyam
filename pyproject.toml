@@ -21,14 +21,17 @@ required-version = ">=0.13.15"
 exclude-newer = "7 days"
 
 [tool.uv.workspace]
-members = ["apps/api", "packages/core", "packages/corpus"]
+members = ["apps/api", "packages/core", "packages/corpus", "packages/training"]
 
 [tool.ruff]
 line-length = 100
 cache-dir = ".cache/ruff"
 src = ["apps/*/src", "apps/*/devtools", "packages/*/src", "packages/*/devtools"]
 # Python only: leave the docs and Claude Code settings alone.
-extend-exclude = ["*.md", ".claude"]
+extend-exclude = ["*.md", "*.ipynb", ".claude"]
+
+[tool.ruff.per-file-target-version]
+"packages/training/**" = "py311"  # Kaggle runs these files with its own, older Python
 
 [tool.ruff.lint]
 select = [
@@ -63,18 +66,23 @@ enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 files = ["apps", "packages"]
 cache_dir = ".cache/mypy"
 
+[[tool.mypy.overrides]]
+# Installed on Kaggle only. The scripts that use them are never imported here.
+module = ["accelerate.*", "datasets.*", "huggingface_hub.*", "peft.*", "torch.*", "transformers.*", "trl.*"]
+ignore_missing_imports = true
+
 [tool.pytest]
 strict = true
 testpaths = ["apps", "packages"]
 addopts = ["--import-mode=importlib"]
-pythonpath = ["apps/api/devtools", "packages/corpus/devtools"]
+pythonpath = ["apps/api/devtools", "packages/corpus/devtools", "packages/training/devtools", "packages/training/kaggle"]
 filterwarnings = ["error"]
 cache_dir = ".cache/pytest"
 
 [tool.coverage.run]
 branch = true
 # Folders, not packages: Alembic loads migrations by path, not by import.
-source_dirs = ["apps/api/src", "packages/core/src", "packages/corpus/src"]
+source_dirs = ["apps/api/src", "packages/core/src", "packages/corpus/src", "packages/training/src"]
 
 [tool.coverage.report]
 fail_under = 85  # PRD 16, "Test expectations"

@@ -108,14 +108,26 @@ The CI log and the CodeQL alert are saved only on the builder's computer, in `.c
 - **Decision:** keep the raw hash as evidence of what was fetched, and compare the **parsed text** (the words without the page's code) to find changes in rules.
 - **Lesson:** different bytes don't mean a different rule.
 
+### The GPU kernels that a library tried to download
+
+- **What happened:** on Kaggle, training stopped at its first step. Transformers wanted **kernels** (small compiled programs for the GPU) from Hugging Face, but our training step runs offline.
+- **Fix:** `USE_HUB_KERNELS=NO` for every step (`6f4ca7c`).
+- **Lesson:** a pinned library can still fetch code that nobody pinned. Running offline showed it.
+
+### The proof that compared different tokens
+
+- **What happened:** the adapter changed all 6 answers, but our check said that it wasn't used. At the first different **token** (a piece of a word), it compared the two models' certainty. Both were nearly certain, but of different tokens, so they looked equal.
+- **Fix:** compare only equal tokens, and count a different text as proof if the base model repeats its own (`3d5e84e`). Then we ran everything again.
+- **Lesson:** a check can be wrong too. Correct it and run again, never edit the result.
+
 ## 4. What isn't proven yet
 
-- **The small model:** queued on Kaggle, no result yet.
+- **The small model:** [the route works](../experiments/0003-small-model.md): train, serve, answer. 6 invented questions say nothing about quality on RBI's rules.
 - **The product itself:** no rule is stored, no question is answered, and no accuracy is measured.
-- **RBI access:** one run from each place says nothing about next week. The letter to RBI isn't sent.
+- **RBI access:** one run from each place says nothing about next week. The letter to RBI was sent on 24 December 2026, with no reply yet.
 - **The AI models:** one call for each case shows that a call works, not how good a model is.
 - **The image:** the one that CI scanned isn't exactly the one that runs.
-- **The live site:** the README's list of live checks has no ticks yet.
+- **The live site:** every live check in the README is ticked, but nothing repeats them automatically.
 
 ## 5. Five interview questions
 
