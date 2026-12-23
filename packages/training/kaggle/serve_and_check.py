@@ -130,7 +130,7 @@ def ask(url: str, model: str, question: Example, *, with_schema: bool) -> dict[s
         **check(text, question.paragraphs, must_refuse=question.must_refuse).as_dict(),
         "finish_reason": choice["finish_reason"],
         "tokens": tokens,
-        "seconds": round(seconds, 3),
+        "seconds": seconds,
         "tokens_per_second": round(tokens / seconds, 2),
         "text": text,
         "logprobs": [[part["token"], part["logprob"]] for part in choice["logprobs"]["content"]],
@@ -207,14 +207,17 @@ def ask_everything(url: str) -> dict[str, Any]:
     }
     proof = adapter_proof(models, answers)
     del answers["base_again"]
+    speeds = {
+        name: round(sum(a["tokens"] for a in given) / sum(a["seconds"] for a in given), 2)
+        for name, given in answers.items()
+    }
     for answer in (answer for answers_of in answers.values() for answer in answers_of):
         del answer["logprobs"]
+        # Only now, because a fast answer rounds to 0, and nothing can be divided by that.
+        answer["seconds"] = round(answer["seconds"], 3)
     return {
         "adapter_proof": proof,
-        "tokens_per_second": {
-            name: round(sum(a["tokens"] for a in given) / sum(a["seconds"] for a in given), 2)
-            for name, given in answers.items()
-        },
+        "tokens_per_second": speeds,
         "gpu_memory_mib": gpu_memory_mib(),
         "answers": answers,
     }

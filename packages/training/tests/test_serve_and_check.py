@@ -1,10 +1,12 @@
 """Tests for asking the served models. A fake server stands in for vLLM (SRV-02, SRV-03)."""
 
+import itertools
 import json
 import os
 import socket
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -102,6 +104,23 @@ def test_an_adapter_that_changes_nothing_is_noticed(served: Served) -> None:
     assert proof["listed"]
     assert proof["answers_that_differ"] == 0
     assert not proof["used"]
+
+
+def test_answers_that_take_less_than_a_millisecond_have_a_speed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def call(_url: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        return LISTED if body is None else fake_vllm.reply(body, adapter_works=True)
+
+    ticks = itertools.count()
+    clock = SimpleNamespace(monotonic=lambda: next(ticks) * 0.0003)
+    monkeypatch.setattr(serve_and_check, "call", call)
+    monkeypatch.setattr(serve_and_check, "time", clock)
+
+    facts = serve_and_check.ask_everything("http://nowhere")
+
+    # The base model always answers with 3 tokens, in 0.3 milliseconds.
+    assert facts["tokens_per_second"]["base_with_schema"] == pytest.approx(10_000)
 
 
 def test_a_server_that_crashes_is_reported(served: Served) -> None:
