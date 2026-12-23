@@ -4,7 +4,7 @@ Niyam is a copilot for Reserve Bank of India (RBI) rules. It is designed to answ
 
 > **Notice:** This is a student project. It is not affiliated with RBI, and it is not legal advice.
 
-**Status: in development.** There is no public site and there are no results yet. The full plan is in [docs/PRD.md](docs/PRD.md).
+**Status: in development.** An early version of [the site](https://niyam.brijesh-thakkar.workers.dev) is live. It only shows whether the service works: it can't answer questions yet, and there are no results. The full plan is in [docs/PRD.md](docs/PRD.md).
 
 ## Run the checks
 
@@ -59,9 +59,9 @@ make deploy-edge API_ORIGIN=https://... DRY_RUN=1  # without DRY_RUN=1, it deplo
 make smoke SITE=https://... API=https://...        # check the live site
 ```
 
-### Before the first deployment
+### Check on the real services
 
-The code for these exists, but nothing has been deployed, so they haven't been tested on the real services:
+The site is live. Tick each of these once it has been confirmed there:
 
 - [ ] **The image.** Only CI builds it. The `container` job must pass on `main`.
 - [ ] **Certificates in a slim container.** The image sets `SSL_CERT_FILE`, and CI checks that the certificates load. Render must still connect to the real database.
@@ -70,6 +70,17 @@ The code for these exists, but nothing has been deployed, so they haven't been t
 - [ ] **Encoded paths through Render.** `make smoke` sends a signed request with `%2F` and `%28` in its path. A 401 means that a proxy may have changed the path.
 - [ ] **Security headers on Cloudflare.** `make smoke` checks them on the page and on `/api/v1/meta`.
 - [ ] **A sleeping API.** Let the API fall asleep, open the page, and check that it goes from "waking up" to "working" within 90 seconds.
+
+## Test the two risky parts
+
+These two are for the builder. The first can also be started by hand in GitHub Actions, as the workflow `rbi-access`:
+
+```bash
+make rbi-access      # can this computer open RBI's pages? one request at a time, for about a minute
+make try-workers-ai  # do the Workers AI calls work? asks for an account ID and a token, and saves neither
+```
+
+What they test, and what came of it, is in [docs/experiments](docs/experiments).
 
 ## Licence
 
