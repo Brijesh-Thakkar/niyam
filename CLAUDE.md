@@ -77,7 +77,9 @@ make site-demo # run the page, Worker, API and Postgres briefly, and check them
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
-For the builder only: `make production-database`, `cloudflare-login`, `cloudflare-logout`, `deploy-edge` and `smoke`. Never run them, except `deploy-edge` with `DRY_RUN=1` and a random key in a temporary file. Never read the file in `NIYAM_SECRETS_FILE`. Only CI builds the image.
+For the builder and CI only: `make rbi-access`, which opens RBI's site. Never run it, and never open an RBI page with any tool.
+
+For the builder only: `make try-workers-ai`, `production-database`, `cloudflare-login`, `cloudflare-logout`, `deploy-edge` and `smoke`. Never run them, except `deploy-edge` with `DRY_RUN=1` and a random key in a temporary file. Never read the file in `NIYAM_SECRETS_FILE`. Only CI builds the image.
 
 The Makefile uses uv and gitleaks from `.cache/bin/` and Node from `.cache/node/bin/` if they exist, otherwise from PATH. Caches and Python stay in `.cache/`, which git ignores. Run npm through the Makefile, or put `.cache/node/bin` first on PATH and set `npm_config_cache` to `.cache/npm`.
 
@@ -95,6 +97,8 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - npm packages use exact versions and never run install scripts. If one needs its script, stop and ask.
 - A command that handles secrets runs inside `PrivateErrors` and reads them through `secrets_file` (both in `apps/api/devtools/`). A secret is never an argument, and never printed.
 - The Worker gets `API_ORIGIN` from `make deploy-edge`, never from `wrangler.jsonc`. The owner's database address never goes to Render (SEC-19).
+- Fetch RBI pages only through `niyam_corpus.fetch.Fetcher`. Test it with the local server in `packages/corpus/devtools/` and invented pages. Never weaken its pace, its hosts or its stop at a block (COR-01, COR-04).
+- A new package in the workspace needs its `pyproject.toml` in `.dockerignore`, or the API's image can't be built.
 - Never log query strings, bodies, headers, signatures, full IP addresses or the text of an error (OPS-02).
 - Write the tests first. Never weaken a check to make a test pass.
 - Never write RBI rule text from memory. It comes only from the stored corpus.
