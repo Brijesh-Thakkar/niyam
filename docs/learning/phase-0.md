@@ -116,3 +116,31 @@ The CI log and the CodeQL alert are saved only on the builder's computer, in `.c
 - **The AI models:** one call for each case shows that a call works, not how good a model is.
 - **The image:** the one that CI scanned isn't exactly the one that runs.
 - **The live site:** the README's list of live checks has no ticks yet.
+
+## 5. Five interview questions
+
+**1. An attacker copies a signed request. What can they do with it?**
+Almost nothing. If the original reached the API, the copy gets a 401, like any bad request. If it never arrived, the copy works once, unchanged, until 60 seconds after its timestamp. Any change breaks the signature. Signing doesn't hide the content: HTTPS does. *Proof:* [test_app.py](../../apps/api/tests/test_app.py), [test_signing.py](../../apps/api/tests/test_signing.py)
+
+**2. How can you test today what happens on 1 April 2027?**
+Set a `FixedClock` to just before midnight in India, then to midnight. The date must change. No real rule is tested yet. *Proof:* [test_clock.py](../../packages/core/tests/test_clock.py)
+
+**3. What if someone steals the API's database password?**
+They can add and delete nonces. They can't read them, or change any table. Deleting one could let a request be replayed while it is still valid. *Proof:* [test_migrations.py](../../apps/api/tests/test_migrations.py)
+
+**4. Can a visitor fake their IP address or reach a private route?**
+Not through the Worker. It takes the address from Cloudflare, copies nothing from the visitor, and answers 404 for unnamed routes. *Proof:* [worker.test.ts](../../apps/edge/test/worker.test.ts)
+
+**5. Is the image that you scanned the one that runs?**
+Not exactly. Render builds its own from the same Dockerfile. The parts are pinned, but nothing proves that the two match. *Proof:* [ADR 0005](../adr/0005-first-deployment.md)
+
+## 6. Try it yourself
+
+1. **Replay a request:** `make api-demo`. Expect 200, 200, 401 and 401. The fourth is a copy of the second, and the log says `"refusal": "replayed"`.
+2. **Knock on a private door:** run `make dev`, and open `http://127.0.0.1:8787`. Expect "The service is working", with today's date in India. Then open `/api/readyz`: expect `not_found`. For `/api/v1/meta?x=1`, expect `bad_request`. Stop with Ctrl-C.
+3. **Break the clock rule:** create `packages/core/src/niyam_core/scratch.py` with the two lines below, and run `make lint`. Among the errors, expect TID251: "`datetime.date.today` is banned". Delete the file, run it again, and expect "All checks passed!"
+
+   ```python
+   from datetime import date
+   TODAY = date.today()
+   ```
