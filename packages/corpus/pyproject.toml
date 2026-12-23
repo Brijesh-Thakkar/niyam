@@ -1,0 +1,17 @@
+[project]
+name = "niyam-corpus"
+version = "0.1.0"
+description = "Fetches RBI pages politely, for Niyam's corpus of rules"
+requires-python = "==3.14.*"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "httpx>=0.29.0",
+    "niyam-core",
+]
+
+[tool.uv.sources]
+niyam-core = { workspace = true }
+
+[build-system]
+requires = ["uv_build==0.13.15"]
+build-backend = "uv_build"

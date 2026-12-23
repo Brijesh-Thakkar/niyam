@@ -6,5 +6,7 @@
 !apps/api/src
 !packages/core/pyproject.toml
 !packages/core/src
+# Not installed in the image, but uv reads the settings of every package in the workspace.
+!packages/corpus/pyproject.toml
 **/__pycache__
 **/.env*
