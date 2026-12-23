@@ -157,13 +157,20 @@ def test_the_server_only_listens_here_and_loads_nothing_later() -> None:
     assert not [part for part in command if "remote" in part or "runtime" in part]
 
 
-def rounds(adapter: float, again: float = -0.5, text: str = "same") -> dict[str, Any]:
+def rounds(
+    adapter: float,
+    again: float = -0.5,
+    text: str = "same",
+    *,
+    base: float = -0.5,
+    again_text: str = "same",
+) -> dict[str, Any]:
     def one(value: float, words: str) -> list[dict[str, Any]]:
         return [{"text": words, "logprobs": [[words, value]]}]
 
     return {
-        "base_without_schema": one(-0.5, "same"),
-        "base_again": one(again, "same"),
+        "base_without_schema": one(base, "same"),
+        "base_again": one(again, again_text),
         "adapter_without_schema": one(adapter, text),
     }
 
@@ -178,6 +185,10 @@ LISTED = {"data": [{"id": "base", "parent": None}, {"id": "adapter", "parent": "
         (LISTED, rounds(-0.5), False),
         (LISTED, rounds(-0.1, again=-0.4), False),  # the base model moves almost as much
         (LISTED, rounds(-0.1, text="other"), True),
+        # Both are nearly certain, but of another token (Kaggle version 3).
+        (LISTED, rounds(0.0, again=-0.0001, text="other", base=-0.0001), True),
+        # The base model's own answer changes, so another answer proves nothing.
+        (LISTED, rounds(-0.1, text="other", again_text="changed"), False),
         ({"data": LISTED["data"][:1]}, rounds(-0.1), False),
     ],
 )
@@ -187,8 +198,16 @@ def test_the_proof_needs_more_than_noise(
     assert adapter_proof(models, answers)["used"] is used
 
 
-def test_nothing_is_compared_after_the_first_different_token() -> None:
-    first = [{"logprobs": [["a", -0.1], ["b", -0.2], ["c", -0.1]]}]
-    second = [{"logprobs": [["a", -0.1], ["x", -0.5], ["y", -9.0]]}]
+def test_base_answers_that_change_are_counted() -> None:
+    steady = adapter_proof(LISTED, rounds(-0.1))
+    changing = adapter_proof(LISTED, rounds(-0.1, again_text="changed"))
 
-    assert serve_and_check.largest_gap(first, second) == pytest.approx(0.3)
+    assert steady["base_answers_that_differ_when_repeated"] == 0
+    assert changing["base_answers_that_differ_when_repeated"] == 1
+
+
+def test_only_equal_tokens_before_the_first_difference_are_compared() -> None:
+    first = [{"logprobs": [["a", -0.1], ["b", -0.2], ["c", -0.1]]}]
+    second = [{"logprobs": [["a", -0.3], ["x", -0.9], ["c", -9.0]]}]
+
+    assert serve_and_check.largest_gap(first, second) == pytest.approx(0.2)

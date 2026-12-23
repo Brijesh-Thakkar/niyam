@@ -138,43 +138,48 @@ def ask(url: str, model: str, question: Example, *, with_schema: bool) -> dict[s
 
 
 def largest_gap(first: list[dict[str, Any]], second: list[dict[str, Any]]) -> float:
-    """Return the largest difference between two log-probabilities at the same place.
+    """Return the largest difference between two log-probabilities of the same token.
 
-    Two answers are compared up to and including their first different token. After that, the model
-    has read different words, so a difference would say nothing.
+    Two answers are compared up to their first different token, without that token. Its two numbers
+    belong to different tokens, and two models that are each nearly certain would look equal. After
+    it, the models have read different words, so a difference would say nothing.
     """
     largest = 0.0
     for one, other in zip(first, second, strict=True):
         for (token, value), (other_token, other_value) in zip(  # noqa: B905 - lengths may differ
             one["logprobs"], other["logprobs"]
         ):
-            largest = max(largest, abs(value - other_value))
             if token != other_token:
                 break
+            largest = max(largest, abs(value - other_value))
     return largest
+
+
+def texts_that_differ(first: list[dict[str, Any]], second: list[dict[str, Any]]) -> int:
+    """Count the questions that got another text."""
+    return sum(one["text"] != other["text"] for one, other in zip(first, second, strict=True))
 
 
 def adapter_proof(models: Any, answers: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:  # noqa: ANN401
     """Say whether the adapter is really used.
 
-    The base model is asked twice. Its two rounds show how much the numbers move by themselves, and
-    the adapter must move them clearly more.
+    The base model is asked twice. If its own texts change, nothing is proven. If they don't, the
+    adapter must give another text, or move the numbers clearly more than they move by themselves.
     """
-    listed = [
-        model["id"]
-        for model in models["data"]
-        if model["id"] == ADAPTER and model.get("parent") == BASE
-    ]
+    listed = any(model["id"] == ADAPTER and model.get("parent") == BASE for model in models["data"])
     base, adapter = answers["base_without_schema"], answers["adapter_without_schema"]
-    noise = largest_gap(base, answers["base_again"])
+    again = answers["base_again"]
+    noise = largest_gap(base, again)
     gap = largest_gap(base, adapter)
-    changed = sum(one["text"] != other["text"] for one, other in zip(base, adapter, strict=True))
+    changed = texts_that_differ(base, adapter)
+    unsteady = texts_that_differ(base, again)
     return {
-        "listed": bool(listed),
+        "listed": listed,
         "answers_that_differ": changed,
+        "base_answers_that_differ_when_repeated": unsteady,
         "largest_logprob_gap": gap,
         "largest_gap_between_two_base_rounds": noise,
-        "used": bool(listed) and gap > max(0.01, 10 * noise),
+        "used": listed and unsteady == 0 and (changed > 0 or gap > max(0.01, 10 * noise)),
     }
 
 
