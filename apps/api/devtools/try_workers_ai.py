@@ -139,8 +139,7 @@ ANSWER_MODELS = (
         },
         {"name": "answer", "schema": ANSWER_SCHEMA, "strict": True},
     ),
-    # For these two, no way to turn thinking off is documented for this endpoint.
-    AnswerModel("@cf/qwen/qwen3-30b-a3b-fp8", {"max_tokens": MAX_TOKENS_OUT}, ANSWER_SCHEMA),
+    # No way to turn its thinking off is documented for this endpoint.
     AnswerModel("@cf/openai/gpt-oss-20b", {"max_tokens": MAX_TOKENS_OUT}, ANSWER_SCHEMA),
 )
 
