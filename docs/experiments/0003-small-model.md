@@ -1,6 +1,6 @@
 # 0003: Does the small-model route work on Kaggle?
 
-**Status:** three runs, not passed yet. **Requirements:** PRD 7.5, 9.2, TRN-01, TRN-05, TRN-10, SRV-02 to SRV-04, the no-card path of 9.5, SEC-24, DATA-01.
+**Status:** passed on 24 December 2026, India time (2026-12-23T20:07:08Z). **Requirements:** PRD 7.5, 9.2, TRN-01, TRN-05, TRN-10, SRV-02 to SRV-04, the no-card path of 9.5, SEC-24, DATA-01.
 
 ## Question
 
@@ -38,9 +38,9 @@ vLLM's [installation page](https://docs.vllm.ai/en/v0.35.0/getting_started/insta
 ### Checked before the run, and not checked
 
 - PyPI's metadata says that the training packages fit together, and so do the packages of vLLM 0.35.0 and 0.32.0, for Python 3.12 on Linux with glibc 2.35.
-- The indexes of PyTorch and vLLM for CUDA 12 weren't checked by a resolver. Those hosts are closed on the computer where this was written.
-- Kaggle's help pages couldn't be read. Its driver, Python version, disk space and menu names may differ from what is written here.
-- The checker, the runner and the questions to vLLM are tested, the last against a small fake server. Before the runs, `train.py` and `download.py` had only been read, linted and compared with the source of the packages. **Version 3 has since downloaded the model, trained and served on Kaggle's GPU.** The corrected proof has only run in tests.
+- The indexes of PyTorch and vLLM for CUDA 12 weren't checked by a resolver. Those hosts are closed on the computer where this was written. Kaggle's driver supports CUDA 13, so the CUDA 12 choice has never run.
+- Kaggle's help pages couldn't be read, so its menu names may differ from what is written here. The result file records the driver, Python version and disk space that version 4 had.
+- The checker, the runner and the questions to vLLM are tested, the last against a small fake server. Before the runs, `train.py` and `download.py` had only been read, linted and compared with the source of the packages. **Versions 3 and 4 have since downloaded the model, trained and served on Kaggle's GPU,** and version 4 ran the corrected proof.
 
 ## How to run it
 
@@ -61,20 +61,42 @@ If a step fails, the notebook shows the last 60 lines of its log, skips the othe
 | 1 | 2026-12-23T14:44:32Z | Stopped at "look". Internet was off in Kaggle's settings. |
 | 2 | 2026-12-23T15:25:13Z | Both environments installed and saw the GPU (two T4s, CUDA 13.0, so vLLM 0.35.0). The model was downloaded and its hashes matched. Stopped at "train" after 29.4 seconds, because Transformers wanted kernels from Hugging Face and the step is offline. Fix: `USE_HUB_KERNELS=NO`. |
 | 3 | 2026-12-23T16:29:54Z | Training finished (20 steps, 68.4 seconds, loss 0.889 to 0.0009), and so did serving. All 6 adapter answers differed from the base model's, but the check for the adapter failed, with a largest gap of 0.000112, because of the flaw described in Method. |
+| 4 | 2026-12-23T20:07:08Z | **Passed**, with the corrected check for the adapter. |
 
-We didn't change the result of version 3 by hand. The corrected check needs a new run.
+We didn't change the result of version 3 by hand. The corrected check ran in version 4.
 
 ## Result
 
-**No run has passed yet.** The table is for the run that passes.
+**The route works.** Every number here comes from version 4, in [small-model.json](../../results/phase-0/small-model.json).
 
 | | Base model | Adapter |
 |---|---|---|
-| Valid JSON with the schema | not run yet | not run yet |
-| Valid JSON without the schema | not run yet | not run yet |
-| Exact quotes, of 4 questions with an answer | not run yet | not run yet |
-| Right refusals, of 2 | not run yet | not run yet |
+| Valid against the schema, when it was enforced | 6 of 6 | 6 of 6 |
+| Valid against the schema, when it wasn't enforced | 5 of 6 | 6 of 6 |
+| Exact quotes, of 4 questions with an answer | 4 | 4 |
+| Right refusals, of 2 | 0 | 2 |
+
+The last two rows are the same with and without the schema. Without it, all 6 base answers were still valid JSON. The one that didn't fit the schema said that the answer was missing, but left out the other fields.
+
+| Training | |
+|---|---|
+| Time for 20 steps | 67.0 seconds |
+| Loss, first and last step | 0.8888 and 0.0009 |
+| Peak GPU memory | 8,441 MiB allocated, 8,548 MiB reserved |
+
+| Serving | Base model | Adapter | The adapter was slower by |
+|---|---|---|---|
+| Tokens per second, with the schema | 13.75 | 8.32 | 39% |
+| Tokens per second, without it | 13.97 | 8.57 | 39% |
+
+The server took 123.6 seconds to start, and used 13,385 MiB of GPU memory. These speeds are for one request at a time, with `--enforce-eager`. They aren't a load test.
+
+**The proof that the adapter was used:** the server listed it, the base model repeated all 6 of its texts, and the adapter changed all 6. `largest_logprob_gap` is 0.0, so the proof rests on the different texts, not on the numbers. The texts differ from their second character on, so there was probably no equal token to compare.
+
+### What it doesn't show
+
+6 invented questions of the same kind as the training data say nothing about quality on RBI's rules. The low loss doesn't either: with 20 examples from fixed templates, it can be memory.
 
 ## Decision
 
-None yet.
+Phase 7 uses Qwen3-4B with this route: LoRA in fp16 on a T4, vLLM, and `USE_HUB_KERNELS=NO`.
