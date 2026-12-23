@@ -40,12 +40,24 @@ Paste the string when it asks. Nothing appears while you type.
 ## 3. Start the API on Render
 
 1. In Render, choose **New > Blueprint** and connect this repository only. Render reads `render.yaml`.
-2. Render asks for `DATABASE_URL` and `EDGE_SIGNING_KEY`. Open the secrets file in an editor and copy each value, without its name and the `=`.
-3. Apply, and wait for the build.
+2. Render asks for `DATABASE_URL` and `EDGE_SIGNING_KEY`. Open the secrets file in a **graphical text editor** and copy each whole value, without its name and the `=`. Don't copy from `nano`: it hides the end of a long line, so the copy is cut off.
+3. Check the end of `DATABASE_URL`. This shows only its length and what follows the last slash, never the password:
+
+   ```bash
+   awk '/^DATABASE_URL=/ { value = substr($0, 14); parts = split(value, part, "/")
+     print length(value) " characters"
+     print (parts == 4 ? "the end: /" part[4] : "there is no database name: the file is wrong") }' "$NIYAM_SECRETS_FILE"
+   ```
+
+   In Render, show the value and go to its end. **Expect:** exactly the same end, down to the last letter.
+4. Apply, and wait for the build.
 
 **Expect:** the service `niyam-rules-api` is live, on the free plan in Singapore. Note its address, such as `https://niyam-rules-api.onrender.com`. Render may add letters to the name.
 
-**If it doesn't start:** the log names a bad setting, but never shows its value.
+**If it doesn't start:**
+
+- **The service stops at once.** The log names a bad setting, but never shows its value.
+- **The API is live, but signed requests return 503.** The API is awake and can't use its database. `make smoke` says so, and the site shows "unavailable", not "waking up". This happened on the first deployment, because `DATABASE_URL` had been cut off when it was copied. Compare its end again, as in step 3. Copy it again if it differs, save, and deploy.
 
 ## 4. Deploy the site to Cloudflare
 
