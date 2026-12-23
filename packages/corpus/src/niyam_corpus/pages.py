@@ -1,7 +1,7 @@
 """The pages that we keep, and how to recognise them.
 
 The numbers in the addresses may be wrong. So a page counts only if its own title names the right
-type of institution and the right topic.
+type of institution, the right topic and the right year.
 """
 
 import re
@@ -13,7 +13,7 @@ from niyam_corpus.page_text import visible_text
 
 _ADDRESS = "https://www.rbi.org.in/scriptS/BS_ViewMasDirections.aspx?id="
 _TITLE = re.compile(
-    r"Reserve Bank of India ?\([^()]{1,200}\)(?: \w+){0,3}? Directions\b(?: ?, ?\d{4})?",
+    r"Reserve Bank of India ?\([^()]{1,200}\)(?: \w+){0,3}? Directions\b(?:, \d{4})?",
     re.IGNORECASE,
 )
 
@@ -29,11 +29,12 @@ class Page:
     accept: frozenset[str] = HTML_PAGE
 
     def has_title(self, title: str) -> bool:
-        """Say whether this title names our entity and topic, and isn't of an amendment."""
+        """Say whether this title has our entity, topic and year, and isn't of an amendment."""
         title = _comparable(title)
         return (
             _comparable(self.entity) in title
             and _comparable(self.topic) in title
+            and title.endswith(f"directions, {self.name[-4:]}")
             and "amendment" not in title
         )
 

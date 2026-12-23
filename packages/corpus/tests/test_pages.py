@@ -53,7 +53,8 @@ def test_each_name_has_the_right_entity_and_topic() -> None:
     [
         TITLE,
         "RESERVE BANK OF INDIA (COMMERCIAL BANKS \N{EN DASH} KNOW YOUR CUSTOMER) DIRECTIONS, 2025",
-        "Reserve  Bank of\nIndia (Commercial&nbsp;Banks\N{EM DASH}Know Your Customer) Directions",
+        "Reserve  Bank of\nIndia (Commercial&nbsp;Banks\N{EM DASH}Know Your Customer) "
+        "Directions, 2025",
         "Reserve Bank of India (Commercial <b>Banks</b> - Know Your Customer) Directions, 2025",
         f"Master Direction - {TITLE} (Updated as on December 1, 2026)",
     ],
@@ -90,12 +91,22 @@ def test_a_topic_can_be_part_of_a_longer_one() -> None:
         TITLE.replace("Commercial", "Small Finance"),
         TITLE.replace("Know Your Customer", "Credit Facilities"),
         TITLE.replace(") Directions", ") Amendment Directions"),
+        TITLE.replace("2025", "2026"),
+        TITLE.replace(", 2025", ""),
         "Commercial Banks and Know Your Customer",
         "",
     ],
 )
 def test_a_wrong_title_is_refused(title: str) -> None:
     assert not KYC.has_title(direction_title(html(title)))
+
+
+def test_the_year_tells_two_directions_on_one_topic_apart() -> None:
+    title = TITLE.replace("Know Your Customer", "Asset Classification")
+
+    assert PAGES["cb-irac-2025"].has_title(title)
+    assert not PAGES["cb-irac-2026"].has_title(title)
+    assert PAGES["cb-irac-2026"].has_title(title.replace("2025", "2026"))
 
 
 def test_only_the_first_title_counts() -> None:
