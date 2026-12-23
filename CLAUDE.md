@@ -74,6 +74,7 @@ make workflows  # scan .github with zizmor, offline
 make audit    # both security scans
 make api-demo # run the API and Postgres briefly, and show signed and unsigned requests
 make site-demo # run the page, Worker, API and Postgres briefly, and check them
+make kaggle-notebook  # rebuild the Kaggle notebook after any change in packages/training
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
@@ -98,6 +99,8 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - A command that handles secrets runs inside `PrivateErrors` and reads them through `secrets_file` (both in `apps/api/devtools/`). A secret is never an argument, and never printed.
 - The Worker gets `API_ORIGIN` from `make deploy-edge`, never from `wrangler.jsonc`. The owner's database address never goes to Render (SEC-19).
 - Fetch RBI pages only through `niyam_corpus.fetch.Fetcher`. Test it with the local server in `packages/corpus/devtools/` and invented pages. Never weaken its pace, its hosts or its stop at a block (COR-01, COR-04).
+- **`packages/training` must never read, import or load test questions** (PRD 5.4). Task for Phase 3, when `packages/evals` exists: add the CI test that fails if it can.
+- `packages/training` has no GPU library in `uv.lock`, and nobody installs torch or downloads a model here. Only the builder runs `packages/training/kaggle/`, on Kaggle. Its code must work on Python 3.11.
 - A new package in the workspace needs its `pyproject.toml` in `.dockerignore`, or the API's image can't be built.
 - Never log query strings, bodies, headers, signatures, full IP addresses or the text of an error (OPS-02).
 - Write the tests first. Never weaken a check to make a test pass.

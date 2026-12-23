@@ -77,6 +77,7 @@ These two are for the builder. The first can also be started by hand in GitHub A
 
 ```bash
 make rbi-access      # can this computer open RBI's pages? one request at a time, for about a minute
+make kaggle-notebook # build the notebook that tests the small-model route on Kaggle. You run it there yourself
 make try-workers-ai  # do the Workers AI calls work? asks for an account ID and a token, and saves neither
 ```
 
