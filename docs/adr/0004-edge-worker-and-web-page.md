@@ -12,7 +12,7 @@ Visitors need one public address. The API sleeps when nobody uses it and accepts
 - **A list of one route.** Only `GET /api/v1/meta` without a query is forwarded. A new route needs a code change here.
 - **Requests are built from scratch.** Nothing the visitor sends is copied. The address comes from `CF-Connecting-IP`, which Cloudflare sets itself.
 - **Responses are checked too.** The status, type, size and exact fields must match, and the Worker writes the JSON again. The page checks the same fields with the same code.
-- **A sleeping API is a normal state.** Timeouts, network errors, 502, 503 and 504 become "waking". The page retries for up to 90 seconds. The Worker itself never retries.
+- **A sleeping API is a normal state.** Timeouts, network errors, 502, 503 and 504 become "waking". The exception is a 503 with the API's own JSON error: the API is awake, so it becomes "unavailable", without `Retry-After`. The page retries for up to 90 seconds. The Worker itself never retries.
 - **Bad settings stop signing, not the page.** A Worker has no start-up step that could refuse, so it checks its settings on each request and returns 503.
 - **The security headers have one source,** `security-headers.ts`. The build writes the `_headers` file from it.
 - **Local runs use the real programs.** The signing key is random, and passed only in wrangler's environment: never in a file or an argument.

@@ -17,6 +17,14 @@ const ENV: Env = {
 const NOW = Date.UTC(2026, 11, 23, 6, 30);
 const META = { service: "niyam-api", today_ist: "2026-12-23", database: "ok", release: null };
 const API_REQUEST_ID = "ab".repeat(16);
+/** What the API itself says when its database can't be reached. See niyam_api/errors.py. */
+const API_ERROR = {
+  code: "unavailable",
+  message: "The service is not available right now.",
+  request_id: API_REQUEST_ID,
+};
+const HTML = { "Content-Type": "text/html" };
+const JSON_TYPE = { "Content-Type": "application/json" };
 const VISITOR_IP = "203.0.113.7";
 const LONGEST_ADDRESS = "0000:0000:0000:0000:0000:ffff:255.255.255.255";
 
@@ -303,7 +311,16 @@ describe("an API that is asleep", () => {
 
   it.each<[string, Api]>([
     ["502", () => new Response("Bad Gateway", { status: 502 })],
-    ["503", () => metaResponse({ error: { code: "unavailable" } }, { status: 503 })],
+    ["503", () => new Response("<h1>Service waking up</h1>", { status: 503, headers: HTML })],
+    ["503", () => new Response(null, { status: 503 })],
+    ["503", () => new Response("{", { status: 503, headers: JSON_TYPE })],
+    ["503", () => Response.json({ message: "Service Unavailable" }, { status: 503 })],
+    ["503", () => Response.json({ error: { ...API_ERROR, extra: 1 } }, { status: 503 })],
+    ["503", () => Response.json({ error: { ...API_ERROR, code: "other" } }, { status: 503 })],
+    ["503", () => Response.json({ error: { ...API_ERROR, request_id: "?" } }, { status: 503 })],
+    ["503", () => Response.json({ error: null }, { status: 503 })],
+    ["503", () => new Response("x".repeat(65 * 1024), { status: 503, headers: JSON_TYPE })],
+    ["502", () => Response.json({ error: API_ERROR }, { status: 502 })],
     ["504", () => new Response(null, { status: 504 })],
     ["network", () => Promise.reject(new TypeError("connect 10.0.0.9: secret detail"))],
     ["timeout", never],
@@ -321,6 +338,30 @@ describe("an API that is asleep", () => {
   it("stops the request that timed out", async () => {
     await visit("/api/v1/meta", { api: never });
     expect(sent[0]?.signal.aborted).toBe(true);
+  });
+});
+
+describe("an API that is awake but can't use its database", () => {
+  it("is reported as unavailable, with nothing to wait for", async () => {
+    const api = () => metaResponse({ error: API_ERROR }, { status: 503 });
+    const response = await visit("/api/v1/meta", { api });
+    expect(response.status).toBe(503);
+    expect(response.headers.has("Retry-After")).toBe(false);
+    expect(response.headers.get("x-request-id")).toBe(API_REQUEST_ID);
+    expect(await errorCode(response)).toBe("unavailable");
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toContain("api_unavailable");
+  });
+
+  it("still counts as waking if its answer never ends", async () => {
+    const start = new TextEncoder().encode('{"error":');
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        controller.enqueue(start);
+      },
+    });
+    const api = () => new Response(body, { status: 503, headers: JSON_TYPE });
+    expect(await errorCode(await visit("/api/v1/meta", { api }))).toBe("waking");
   });
 });
 

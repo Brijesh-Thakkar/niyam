@@ -7,11 +7,9 @@ needs to a private file. It never shows an address, a password or a key.
 
 import sys
 import time
-import warnings
 from collections.abc import Callable
 from datetime import timedelta
 from functools import partial
-from getpass import GetPassWarning, getpass
 from pathlib import Path
 from secrets import token_hex
 
@@ -25,6 +23,7 @@ from niyam_api.database import Database, DatabaseUnavailableError
 from niyam_api.migrate import upgrade
 from niyam_core.clock import SystemClock
 from private_errors import PrivateErrors, SafeError
+from private_input import ask_hidden, require_terminal
 from secrets_file import check_can_create, create, secrets_path
 
 POOLED = "-pooler"
@@ -185,18 +184,14 @@ def set_up(
 
 def ask_for_owner_address() -> URL:
     """Ask without showing what is typed."""
-    with warnings.catch_warnings():
-        # getpass only warns when it can't hide the input. That isn't enough here.
-        warnings.simplefilter("error", GetPassWarning)
-        return owner_address(getpass("Owner's direct connection string (stays hidden): "))
+    return owner_address(ask_hidden("Owner's direct connection string (stays hidden): "))
 
 
 def main() -> int:
     """Run in a terminal, or refuse."""
     progress = Progress()
     with PrivateErrors(lambda: progress.state):
-        if not (sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()):
-            raise SafeError("Run this yourself, in a real terminal.")
+        require_terminal()
         file = secrets_path()
         check_can_create(file)
         owner = ask_for_owner_address()

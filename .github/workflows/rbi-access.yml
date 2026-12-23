@@ -1,0 +1,35 @@
+name: rbi-access
+
+# Can GitHub's runners open RBI's pages? (PRD 16, Phase 0.) Started by hand only. It asks for each
+# page once, slowly, and keeps nothing but numbers. If RBI refuses, the answer is no: never work
+# around a block (COR-01).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# Two runs at once would ask twice as often.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.15"
+          checksum: 0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab
+          require-checksums: true
+          enable-cache: false
+      - run: make setup-python
+      - name: Open each page once
+        shell: bash  # with pipefail, so that a failed check fails the job
+        run: make rbi-access | tee -a "$GITHUB_STEP_SUMMARY"

@@ -16,7 +16,11 @@ export interface Dependencies {
 /** `reason` is for the log only. `requestId` is the API's, if it sent one. */
 export type ApiResult =
   | { kind: "ok"; meta: Meta; requestId: string | undefined }
-  | { kind: "waking" | "bad_response"; reason: string; requestId: string | undefined };
+  | {
+      kind: "waking" | "unavailable" | "bad_response";
+      reason: string;
+      requestId: string | undefined;
+    };
 
 /** Ask the API for its meta. This is one attempt, with its own nonce and timestamp. */
 export async function fetchMeta(
@@ -69,25 +73,55 @@ async function readMeta(response: Response): Promise<ApiResult> {
     return { kind, reason, requestId };
   };
 
+  if (response.status === 503 && isJson(response)) {
+    // Render sends a page of its own while it wakes the API. Only the API sends this error.
+    return isApiError(parseJson(await readLimited(response)))
+      ? { kind: "unavailable", reason: "api_unavailable", requestId }
+      : { kind: "waking", reason: "status_503", requestId };
+  }
   if ([502, 503, 504].includes(response.status)) {
     return refuse("waking", `status_${response.status}`);
   }
   if (response.status !== 200) return refuse("bad_response", `status_${response.status}`);
-  const contentType = response.headers.get("Content-Type") ?? "";
-  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) return refuse("bad_response", "not_json");
+  if (!isJson(response)) return refuse("bad_response", "not_json");
 
   const body = await readLimited(response);
   if (body === undefined) return { kind: "bad_response", reason: "too_large", requestId };
-  let value: unknown;
-  try {
-    value = JSON.parse(body);
-  } catch {
-    return { kind: "bad_response", reason: "not_json", requestId };
-  }
+  const value = parseJson(body);
+  if (value === undefined) return { kind: "bad_response", reason: "not_json", requestId };
   const meta = parseMeta(value);
   return meta
     ? { kind: "ok", meta, requestId }
     : { kind: "bad_response", reason: "unexpected_fields", requestId };
+}
+
+function isJson(response: Response): boolean {
+  return /^application\/json(?:\s*;|$)/i.test(response.headers.get("Content-Type") ?? "");
+}
+
+/** Return the value, or undefined if there is no text or it isn't JSON. */
+function parseJson(text: string | undefined): unknown {
+  if (text === undefined) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Say whether this is exactly the error that the API itself sends with a 503. */
+function isApiError(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  const { error, ...others } = value as Record<string, unknown>;
+  if (typeof error !== "object" || error === null) return false;
+  const { code, message, request_id, ...unknownFields } = error as Record<string, unknown>;
+  return (
+    Object.keys(others).length + Object.keys(unknownFields).length === 0 &&
+    code === "unavailable" &&
+    typeof message === "string" &&
+    typeof request_id === "string" &&
+    /^[0-9a-f]{32}$/.test(request_id)
+  );
 }
 
 /** Read the body as text, or return undefined as soon as it is known to be too large. */

@@ -31,7 +31,8 @@ RUN := $(UV) run --locked --all-packages
 .PHONY: setup setup-python setup-web fmt lint format-check types test \
 	web-lint web-format-check web-types web-test check secrets workflows audit \
 	api-demo web-build site-demo dev \
-	production-database cloudflare-login cloudflare-logout deploy-edge smoke
+	production-database cloudflare-login cloudflare-logout deploy-edge smoke \
+	rbi-access try-workers-ai
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -113,3 +114,11 @@ deploy-edge: web-build ## Deploy the site: API_ORIGIN=https://..., and DRY_RUN=1
 
 smoke: web-build ## Check the live site: SITE=https://... API=https://...
 	@$(RUN) python apps/api/devtools/smoke.py
+
+# This one needs no secret, but only the builder and CI may run it: it opens RBI's site.
+rbi-access: ## Check whether this computer can open RBI's pages, slowly and once each
+	@$(RUN) python -m niyam_corpus.access_check
+
+# This one asks for a Cloudflare account ID and token, and needs your own terminal.
+try-workers-ai: ## Check that the Workers AI calls work: one call for each case, not a benchmark
+	@$(RUN) python apps/api/devtools/try_workers_ai.py

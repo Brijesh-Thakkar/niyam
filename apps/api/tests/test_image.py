@@ -57,6 +57,7 @@ def test_the_build_receives_only_the_files_it_needs() -> None:
         "apps/api/src",
         "packages/core/pyproject.toml",
         "packages/core/src",
+        "packages/corpus/pyproject.toml",
     ]
     # Rules after these could only remove files again.
     assert all((REPOSITORY / path).exists() for path in allowed)

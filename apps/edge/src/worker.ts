@@ -103,9 +103,14 @@ function respond(result: ApiResult, ownRequestId: string): Response {
   const requestId = result.requestId ?? ownRequestId;
   if (result.kind === "ok") return json(result.meta, 200, requestId);
   log(result.reason, requestId);
-  return result.kind === "waking"
-    ? failure("waking", requestId, { "Retry-After": RETRY_AFTER_SECONDS })
-    : failure("bad_gateway", requestId);
+  switch (result.kind) {
+    case "waking":
+      return failure("waking", requestId, { "Retry-After": RETRY_AFTER_SECONDS });
+    case "unavailable":
+      return failure("unavailable", requestId);
+    case "bad_response":
+      return failure("bad_gateway", requestId);
+  }
 }
 
 function failure(
