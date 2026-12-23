@@ -104,6 +104,7 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - A new package in the workspace needs its `pyproject.toml` in `.dockerignore`, or the API's image can't be built.
 - Never log query strings, bodies, headers, signatures, full IP addresses or the text of an error (OPS-02).
 - Write the tests first. Never weaken a check to make a test pass.
+- `data/` holds RBI's original pages, and git ignores it. You may read it, but never copy its text into a tracked file, a commit message or a report (LAW-04). The only exception is short extracts for tests (COR-14).
 - Never write RBI rule text from memory. It comes only from the stored corpus.
 - Never invent results. Don't say something passed without showing its output.
 - Look up current stable versions, and pin them in `uv.lock` or `package-lock.json`. Skip releases from the last 7 days unless they fix a security problem (SEC-23).
