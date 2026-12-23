@@ -534,7 +534,7 @@ A **change card** holds:
 |---|---|---|
 | S0 | `Qwen/Qwen3.5-4B`, few-shot prompt | The baseline that fine-tuning has to beat |
 | S1 | S0 plus our LoRA adapter | The model under test |
-| P | An open model on Workers AI: `gemma-4-26b-a4b-it`, `qwen3-30b-a3b-fp8` or `gpt-oss-20b`, chosen on development questions | Public default |
+| P | An open model on Workers AI: `gemma-4-26b-a4b-it` or `gpt-oss-20b`, chosen on development questions (23 December 2026: a third candidate was removed, because [Cloudflare retired it](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/) on 20 November) | Public default |
 | L1 | `claude-haiku-5-5` | Cheap API model |
 | L2 | `claude-opus-5-6` | Large API model |
 
