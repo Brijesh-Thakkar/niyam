@@ -72,3 +72,47 @@ sequenceDiagram
 - **Why:** the PRD demands it (COR-01, COR-04). Why 10 seconds is not recorded.
 - **Rejected:** disguising the program, changing addresses or working around a block. COR-01 forbids them without giving a reason, and no ADR compares other designs. If RBI refuses us, a person saves the pages from a browser (COR-02).
 - **Open first:** [fetch.py](../../packages/corpus/src/niyam_corpus/fetch.py)
+
+## 3. What went wrong, and what it taught us
+
+### The 32-bit base image
+
+- **What happened:** the Dockerfile pinned its base image by **digest** (the image's hash), but that digest was for 32-bit Linux (`linux/386`). In CI, the image build stopped with `uv: not found`, although `uv` had just been unpacked. A warning further down named the wrong platform. The likely reason is that our 64-bit `uv` can't start on a 32-bit system. How the wrong digest was chosen is not recorded.
+- **Fix:** pin the digest that covers every platform (commit `2045c41`), and make CI check for `linux/amd64` (`03fa9f3`).
+- **Lesson:** a pin guarantees the same thing every time, not the right thing. Read the whole log, because the first error can mislead.
+
+The CI log and the CodeQL alert below are saved only on the builder's computer, in `.cache`, which git ignores.
+
+### The CodeQL finding, and the slow IP pattern
+
+- **What happened:** **CodeQL** (a tool that searches code for security mistakes) gave a high-severity alert for `apps/web/test/build.test.ts`. The test looked for unsafe scripts with a **regular expression** (a text pattern) that missed `<SCRIPT>` in capitals. The fault was in the test, so it could have passed on a bad page.
+- **Fix:** the test now reads the page with an HTML parser, and must notice 16 bad examples (`e701016`).
+- **The slow pattern:** the Worker's check for IP addresses could match colons in very many ways, and tried them all. This is **backtracking**. A comment in `apps/edge/test/worker.test.ts` says that 4,000 colons took 5 to 11 seconds. Now there is a length limit, and patterns that match in only one way (`b6dac3b`). The saved alert doesn't mention this problem, and who found it is not recorded.
+- **Lesson:** test code needs care too, and a pattern can be correct but dangerously slow.
+
+### The `DATABASE_URL` that was cut off
+
+- **What happened:** the address was copied from `nano`, which hides the end of a long line. The API started, but couldn't use its database, so it answered **503** ("not available"). The Worker treated every 503 as a sleeping API, so the page said "waking".
+- **Fix:** the Worker now recognises the API's own error and says "unavailable" (`1711600`). `make smoke` names the cause, and the runbook shows how to compare the end of the address.
+- **Lesson:** "asleep" and "broken" need different messages. A wrong message sends you to the wrong place.
+
+### The retired model that returned 410
+
+- **What happened:** Cloudflare's price page still listed `qwen3-30b-a3b-fp8`, but both calls returned **410** ("gone for good"). Cloudflare had retired it on 20 November 2026.
+- **Fix:** we removed it from the test and the PRD.
+- **Lesson:** never retry a 410. Phase 4 must raise an alert, and must not switch models silently.
+
+### RBI pages whose hash changes
+
+- **What happened:** we fetched five pages once from a laptop and once from GitHub. Four had different hashes. The notifications feed had the same one. So "changes on every visit" is a fair worry, but two visits don't prove it, and the cause is unknown.
+- **Decision:** keep the raw hash as evidence of what was fetched, and compare the **parsed text** (the words without the page's code) to find changes in rules.
+- **Lesson:** different bytes don't mean a different rule.
+
+## 4. What isn't proven yet
+
+- **The small model:** queued on Kaggle, no result yet.
+- **The product itself:** no rule is stored, no question is answered, and no accuracy is measured.
+- **RBI access:** one run from each place says nothing about next week. The letter to RBI hasn't been sent.
+- **The AI models:** one call for each case shows that a call works, not how good a model is.
+- **The image:** Render builds its own, so the image that CI scanned isn't exactly the one that runs.
+- **The live site:** the README's list of checks on the real services has no ticks yet.
