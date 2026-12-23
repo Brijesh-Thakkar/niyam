@@ -1,6 +1,6 @@
 # 0003: Does the small-model route work on Kaggle?
 
-**Status:** not run yet. **Requirements:** PRD 7.5, 9.2, TRN-01, TRN-05, TRN-10, SRV-02 to SRV-04, the no-card path of 9.5, SEC-24, DATA-01.
+**Status:** two runs failed, not passed yet. **Requirements:** PRD 7.5, 9.2, TRN-01, TRN-05, TRN-10, SRV-02 to SRV-04, the no-card path of 9.5, SEC-24, DATA-01.
 
 ## Question
 
@@ -36,7 +36,7 @@ vLLM's [installation page](https://docs.vllm.ai/en/v0.35.0/getting_started/insta
 - PyPI's metadata says that the training packages fit together, and so do the packages of vLLM 0.35.0 and 0.32.0, for Python 3.12 on Linux with glibc 2.35.
 - The indexes of PyTorch and vLLM for CUDA 12 weren't checked by a resolver. Those hosts are closed on the computer where this was written.
 - Kaggle's help pages couldn't be read. Its driver, Python version, disk space and menu names may differ from what is written here.
-- **No GPU code has run.** The checker, the runner and the questions to vLLM are tested, the last against a small fake server. `train.py` and `download.py` have only been read, linted and compared with the source of the packages.
+- **Training and serving on a GPU are still unproven.** The checker, the runner and the questions to vLLM are tested, the last against a small fake server. Before the runs, `train.py` and `download.py` had only been read, linted and compared with the source of the packages. On Kaggle, `download.py` has since worked, and `train.py` has run as far as `trainer.train()`, where it failed.
 
 ## How to run it
 
@@ -50,9 +50,18 @@ vLLM's [installation page](https://docs.vllm.ai/en/v0.35.0/getting_started/insta
 
 If a step fails, the notebook shows the last 60 lines of its log, skips the other steps, and still prints the result.
 
+## Attempts
+
+| Kaggle version | Result dated | What happened |
+|---|---|---|
+| 1 | 2026-12-23T14:44:32Z | Stopped at "look". Internet was off in Kaggle's settings. |
+| 2 | 2026-12-23T15:25:13Z | Both environments installed and saw the GPU (two T4s, CUDA 13.0, so vLLM 0.35.0). The model was downloaded and its hashes matched. Stopped at "train" after 29.4 seconds, because Transformers wanted kernels from Hugging Face and the step is offline. Fix: `USE_HUB_KERNELS=NO`. |
+
+The fix hasn't run on Kaggle yet. With the same package versions and a tiny model, on a CPU made to look like a T4, the error was reproduced, and with the fix all 20 steps finished.
+
 ## Result
 
-**Not run yet.**
+**No answers yet.** Both runs stopped before serving.
 
 | | Base model | Adapter |
 |---|---|---|
