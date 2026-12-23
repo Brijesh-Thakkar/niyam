@@ -32,7 +32,7 @@ RUN := $(UV) run --locked --all-packages
 	web-lint web-format-check web-types web-test check secrets workflows audit \
 	api-demo web-build site-demo dev \
 	production-database cloudflare-login cloudflare-logout deploy-edge smoke \
-	rbi-access try-workers-ai kaggle-notebook
+	rbi-access fetch ingest originals try-workers-ai kaggle-notebook
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -118,6 +118,17 @@ smoke: web-build ## Check the live site: SITE=https://... API=https://...
 # This one needs no secret, but only the builder and CI may run it: it opens RBI's site.
 rbi-access: ## Check whether this computer can open RBI's pages, slowly and once each
 	@$(RUN) python -m niyam_corpus.access_check
+
+# Only the builder may run this one: it opens RBI's site. The pages go to data/, which git ignores.
+fetch: ## Fetch and keep RBI's pages, slowly: PAGES="name name", or PAGES=all
+	@$(RUN) python -m niyam_corpus.keep fetch
+
+# These two never use the network.
+ingest: ## Keep a page that you saved from a browser as .html: PAGE=name FILE=path
+	@$(RUN) python -m niyam_corpus.keep ingest
+
+originals: ## List the pages that we keep, and check every hash
+	@$(RUN) python -m niyam_corpus.keep originals
 
 # This one asks for a Cloudflare account ID and token, and needs your own terminal.
 try-workers-ai: ## Check that the Workers AI calls work: one call for each case, not a benchmark
