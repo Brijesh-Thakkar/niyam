@@ -44,7 +44,7 @@ The answers took 2.2 to 3.6 seconds on GitHub and 0.2 to 4.0 on the laptop. The 
 
 - **The hash of a raw page can't show whether a rule changed.** Four of the five pages had a different hash on the two fetches. One of them, the Master Direction, had the same size and the same number of words both times. Phase 1 must keep the raw hash as evidence of what was fetched (COR-03), and compare the **parsed text** to find changes.
 - **Two pages differed by one visible word:** the list and the amendment. So even a count of visible words isn't stable.
-- **No rules for robots could be read.** We keep the slow pace (COR-01), and will ask about access in [the letter to RBI](../rbi-permission.md), which hasn't been sent yet. Status 418 is an unusual answer, and some sites use it to refuse programs. We don't know why RBI's site sends it.
+- **No rules for robots could be read.** We keep the slow pace (COR-01), and asked about access in [the letter to RBI](../rbi-permission.md), sent on 24 December 2026. There is no reply yet. Status 418 is an unusual answer, and some sites use it to refuse programs. We don't know why RBI's site sends it.
 
 ### What it doesn't show
 
