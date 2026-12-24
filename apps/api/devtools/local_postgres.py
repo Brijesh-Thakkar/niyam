@@ -1,12 +1,13 @@
-"""A throwaway Postgres server for tests and the demo.
+"""A Postgres server for tests and the demo, and one that keeps its data for the releases.
 
 It runs the Postgres programs that the pixeltable-pgserver package ships. It doesn't use that
 package's own launcher, which takes a lock in a per-user runtime folder: outside this repository
 by default, and refused inside it when the repository folder is group-writable.
 
-The server listens only on a unix socket. Its data is under .cache/ and is deleted at the end.
+Both listen only on a unix socket. The data of the first is under .cache/ and is deleted at the end.
 """
 
+import fcntl
 import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -16,7 +17,7 @@ from pathlib import Path
 from secrets import token_hex
 from tempfile import TemporaryDirectory
 
-from sqlalchemy import URL, create_engine, text
+from sqlalchemy import URL, Connection, create_engine, text
 
 # The version planned for Neon, and the one CI uses. The package ships each version in its own
 # folder, and keeps 16 in one without a number.
@@ -51,37 +52,68 @@ def _run(program: str, *arguments: str) -> None:
         raise RuntimeError(f"{program} failed with exit code {result.returncode}")
 
 
+def _create(data: Path, *more: str) -> None:
+    _run(
+        "initdb",
+        "--auth=trust",
+        "--encoding=UTF8",
+        "--no-locale",
+        "--username=postgres",
+        *more,
+        f"--pgdata={data}",
+    )
+
+
+@contextmanager
+def _running(folder: Path, more: str, stop: str) -> Iterator[URL]:
+    """Run the server whose files are in ``folder``, and yield its superuser URL."""
+    data, log = folder / "data", folder / "log"
+    options = f"-c listen_addresses='' {more} -k '{folder}'"
+    try:
+        try:
+            _run("pg_ctl", "start", "-w", "-D", str(data), "-l", str(log), "-o", options)
+        except RuntimeError as error:
+            details = log.read_text() if log.exists() else "(no log)"
+            raise RuntimeError(f"Postgres didn't start:\n{details}") from error
+        yield URL.create(
+            "postgresql+psycopg",
+            username="postgres",
+            database="postgres",
+            query={"host": str(folder)},
+        )
+    finally:
+        if (data / "postmaster.pid").exists():
+            _run("pg_ctl", "stop", "-w", "-m", stop, "-D", str(data))
+
+
 @contextmanager
 def local_postgres() -> Iterator[URL]:
     """Run a new server and yield its superuser URL. Always stop it and delete its data."""
     DATA_ROOT.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=DATA_ROOT, prefix="") as folder:
-        data, log = Path(folder) / "data", Path(folder) / "log"
-        _run(
-            "initdb",
-            "--auth=trust",
-            "--encoding=UTF8",
-            "--no-locale",
-            "--no-sync",
-            "--username=postgres",
-            f"--pgdata={data}",
-        )
-        options = f"-c listen_addresses='' -c fsync=off -k '{folder}'"
+    with TemporaryDirectory(dir=DATA_ROOT, prefix="") as name:
+        folder = Path(name)
+        _create(folder / "data", "--no-sync")
+        with _running(folder, "-c fsync=off", "immediate") as url:
+            yield url
+
+
+@contextmanager
+def kept_postgres(folder: Path) -> Iterator[URL]:
+    """Run a server that keeps its files in ``folder``. Only one command can use it at a time."""
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # The lock ends with this process, even if it is killed. Without it, a second command would
+    # stop the server of the first.
+    with (folder / "lock").open("w") as lock:
         try:
-            try:
-                _run("pg_ctl", "start", "-w", "-D", str(data), "-l", str(log), "-o", options)
-            except RuntimeError as error:
-                details = log.read_text() if log.exists() else "(no log)"
-                raise RuntimeError(f"Postgres didn't start:\n{details}") from error
-            yield URL.create(
-                "postgresql+psycopg",
-                username="postgres",
-                database="postgres",
-                query={"host": folder},
-            )
-        finally:
-            if (data / "postmaster.pid").exists():
-                _run("pg_ctl", "stop", "-w", "-m", "immediate", "-D", str(data))
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError("another command is using this Postgres. Try again soon.") from None
+        if not (folder / "data").exists():
+            with TemporaryDirectory(dir=folder, prefix="new-") as unfinished:
+                _create(Path(unfinished) / "data")
+                (Path(unfinished) / "data").rename(folder / "data")
+        with _running(folder, "", "fast") as url:
+            yield url
 
 
 @dataclass(frozen=True)
@@ -93,6 +125,22 @@ class DatabaseUrls:
     api: URL
 
 
+def _database_urls(server: URL, name: str) -> DatabaseUrls:
+    database = server.set(database=name)
+    return DatabaseUrls(
+        superuser=database,
+        owner=database.set(username="niyam_owner", password=None),
+        api=database.set(username="niyam_api", password=None),
+    )
+
+
+def _create_database(connection: Connection, name: str) -> None:
+    known = connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = 'niyam_owner'"))
+    if not known:
+        connection.execute(text("CREATE ROLE niyam_owner LOGIN CREATEROLE"))
+    connection.execute(text(f"CREATE DATABASE {name} OWNER niyam_owner"))
+
+
 @contextmanager
 def new_database(server: URL) -> Iterator[DatabaseUrls]:
     """Create an empty database owned by a role that isn't a superuser. Drop it at the end."""
@@ -100,22 +148,24 @@ def new_database(server: URL) -> Iterator[DatabaseUrls]:
     engine = create_engine(server, isolation_level="AUTOCOMMIT")
     try:
         with engine.connect() as connection:
-            known = connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = 'niyam_owner'"))
-            if not known:
-                connection.execute(text("CREATE ROLE niyam_owner LOGIN CREATEROLE"))
-            connection.execute(text(f"CREATE DATABASE {name} OWNER niyam_owner"))
+            _create_database(connection, name)
         try:
-            database = server.set(database=name)
-            yield DatabaseUrls(
-                superuser=database,
-                owner=database.set(username="niyam_owner", password=None),
-                api=database.set(username="niyam_api", password=None),
-            )
+            yield _database_urls(server, name)
         finally:
             with engine.connect() as connection:
                 connection.execute(text(f"DROP DATABASE {name} WITH (FORCE)"))
     finally:
         engine.dispose()
+
+
+def kept_database(server: URL) -> DatabaseUrls:
+    """Return the database called niyam. Create it the first time."""
+    engine = create_engine(server, isolation_level="AUTOCOMMIT")
+    with engine.connect() as connection:
+        if not connection.scalar(text("SELECT 1 FROM pg_database WHERE datname = 'niyam'")):
+            _create_database(connection, "niyam")
+    engine.dispose()
+    return _database_urls(server, "niyam")
 
 
 def allow_api_login(server: URL) -> None:
