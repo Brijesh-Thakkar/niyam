@@ -5,7 +5,7 @@ no result at all, because a worse one would look the same.
 """
 
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from enum import StrEnum
 
@@ -78,6 +78,8 @@ class Result:
     """Paragraphs that didn't fit into the limit."""
     unresolved: tuple[str, ...]
     """References in the evidence that lead to no paragraph that we are sure of."""
+    best_score: float | None = None
+    """The reranker's highest score. None if no piece was found at all."""
 
 
 @dataclass
@@ -141,7 +143,8 @@ class Search:
             ],
             RERANKED,
         )
-        return self.with_context(scope, self.best(scope, question, places))
+        found, score = self.scored(scope, question, places)
+        return replace(self.with_context(scope, found), best_score=score)
 
     def embed(self, question: str) -> bytes:
         """Return the vector of a question."""
@@ -170,6 +173,12 @@ class Search:
 
     def best(self, scope: Scope, question: str, places: Sequence[int]) -> list[Part]:
         """Rerank pieces, and return the paragraphs of the best ones (RET-02)."""
+        return self.scored(scope, question, places)[0]
+
+    def scored(
+        self, scope: Scope, question: str, places: Sequence[int]
+    ) -> tuple[list[Part], float | None]:
+        """Do the same, and return the highest score too."""
         check_scope(scope, self.corpus)
         pieces = [self.corpus.pieces[place] for place in places]
         if not all(map(scope.holds, pieces)):
@@ -177,7 +186,7 @@ class Search:
         scores = rerank(self._service, question, [piece.searched for piece in pieces])
         order = sorted(range(len(pieces)), key=lambda at: (-scores[at], at))
         found = dict.fromkeys(pieces[at].paragraph_id for at in order)
-        return [scope.parts[name] for name in found][:KEPT]
+        return [scope.parts[name] for name in found][:KEPT], max(scores, default=None)
 
     def with_context(self, scope: Scope, found: Sequence[Part]) -> Result:
         """Add parents, definitions and direct references, while there is room."""

@@ -220,6 +220,17 @@ def test_no_path_returns_another_type_or_date(
     assert sum(at_most_tokens(one.text) for one in result.evidence) <= CONTEXT_LIMIT
 
 
+def test_the_result_has_the_best_score_of_the_reranker(search: Search) -> None:
+    near = search.find("What is the fee for a day?", BANKS, TODAY).best_score
+    far = search.find("Who repairs the roof for a day?", BANKS, TODAY).best_score
+
+    assert near is not None
+    assert far is not None
+    assert near > far
+    scope = in_force(search.corpus, BANKS, TODAY)
+    assert search.scored(scope, "fee", []) == ([], None)
+
+
 def test_every_path_refuses_to_run_without_the_filter(search: Search) -> None:
     evidence = Evidence(f"{KYC}/4", 1, "x", (), Why.FOUND)
     nothing: Scope = None  # type: ignore[assignment]
