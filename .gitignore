@@ -14,3 +14,5 @@ dist/
 .wrangler/
 .coverage
 .hypothesis/
+# RBI's original pages. The repository is public, so they stay out of it (LAW-04).
+/data/

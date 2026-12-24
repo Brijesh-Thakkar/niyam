@@ -71,6 +71,11 @@ cache_dir = ".cache/mypy"
 module = ["accelerate.*", "datasets.*", "huggingface_hub.*", "peft.*", "torch.*", "transformers.*", "trl.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# It ships no types. Only niyam_corpus.parse uses it.
+module = ["lxml.*"]
+ignore_missing_imports = true
+
 [tool.pytest]
 strict = true
 testpaths = ["apps", "packages"]
