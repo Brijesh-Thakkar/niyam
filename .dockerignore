@@ -6,11 +6,16 @@
 !apps/api/src
 !packages/core/pyproject.toml
 !packages/core/src
-# Not installed in the image, but uv reads the settings of every package in the workspace.
 !packages/answers/pyproject.toml
+!packages/answers/src
 !packages/corpus/pyproject.toml
-!packages/evals/pyproject.toml
+!packages/corpus/src
 !packages/retrieval/pyproject.toml
+!packages/retrieval/src
+# The floor. The folder doesn't exist until it has been measured.
+!config/answers-v0.1.json
+# Not installed in the image, but uv reads the settings of every package in the workspace.
+!packages/evals/pyproject.toml
 !packages/training/pyproject.toml
 **/__pycache__
 **/.env*

@@ -579,7 +579,10 @@ source = { editable = "apps/api" }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "niyam-answers" },
     { name = "niyam-core" },
+    { name = "niyam-corpus" },
+    { name = "niyam-retrieval" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -591,7 +594,10 @@ dependencies = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "fastapi", specifier = ">=0.168.1" },
+    { name = "niyam-answers", editable = "packages/answers" },
     { name = "niyam-core", editable = "packages/core" },
+    { name = "niyam-corpus", editable = "packages/corpus" },
+    { name = "niyam-retrieval", editable = "packages/retrieval" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },

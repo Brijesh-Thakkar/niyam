@@ -5,9 +5,11 @@ from pathlib import Path
 
 import pytest
 
+from answer_setup import FLOOR_FILE
 from image_files import problems
 
 REPOSITORY = Path(__file__).resolve().parents[3]
+FLOOR = "config/answers-v0.1.json"
 API = "opt/niyam/lib/python3.14/site-packages/niyam_api/app.py"
 
 
@@ -58,13 +60,23 @@ def test_the_build_receives_only_the_files_it_needs() -> None:
         "packages/core/pyproject.toml",
         "packages/core/src",
         "packages/answers/pyproject.toml",
+        "packages/answers/src",
         "packages/corpus/pyproject.toml",
-        "packages/evals/pyproject.toml",
+        "packages/corpus/src",
         "packages/retrieval/pyproject.toml",
+        "packages/retrieval/src",
+        FLOOR,
+        "packages/evals/pyproject.toml",
         "packages/training/pyproject.toml",
     ]
     # Rules after these could only remove files again.
-    assert all((REPOSITORY / path).exists() for path in allowed)
+    assert all((REPOSITORY / path).exists() for path in allowed if path != FLOOR)
+
+
+def test_the_api_looks_for_the_floor_where_the_image_has_it(dockerfile: str) -> None:
+    assert str(FLOOR_FILE.relative_to(REPOSITORY)) == FLOOR
+    assert "COPY --from=build /build/config /opt/niyam-config\n" in dockerfile
+    assert "ANSWER_FLOOR_FILE=/opt/niyam-config/answers-v0.1.json\n" in dockerfile
 
 
 @pytest.mark.parametrize(
