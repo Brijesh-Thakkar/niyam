@@ -4,9 +4,11 @@ A release is built from the stored originals alone. Its manifest has the hash of
 and every paragraph, and a fingerprint of the code that read them.
 """
 
+from __future__ import annotations
+
 import hashlib
 from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -18,6 +20,7 @@ from niyam_corpus.dates import Basis, BasisKind, Dates, Source
 from niyam_corpus.originals import Entry, Originals, StoreError
 from niyam_corpus.pages import PAGES, Page, direction_title
 from niyam_corpus.parse import ParseError, Problem
+from niyam_corpus.pieces import PieceError, SearchIndex
 from niyam_corpus.proof import Proof, page_words, prove
 from niyam_corpus.versions import Snapshot, Version
 
@@ -63,6 +66,30 @@ class Content:
     manifest: dict[str, Any]
     review: dict[str, Any]
     """What the builder has to look at before approving."""
+    index: SearchIndex | None = None
+    """What search needs. A release without it can't answer anything."""
+
+    def with_index(self, index: SearchIndex) -> Content:
+        """Add the pieces, vectors and links, with their hashes and what a person has to see."""
+        try:
+            hashes = index.manifest()
+        except PieceError as error:
+            raise ReleaseError(str(error)) from None
+        without_target = [link for link in index.links if link.target_id is None]
+        search = {
+            "model": index.model,
+            "pieces": len(index.pieces),
+            "links": len(index.links),
+            "unresolved": [
+                {"where": link.paragraph_id, "printed": link.printed} for link in without_target
+            ],
+        }
+        return replace(
+            self,
+            index=index,
+            manifest={**self.manifest, "search": hashes},
+            review={**self.review, "search": search},
+        )
 
 
 def parser_version() -> str:
