@@ -2,7 +2,8 @@
 
 RBI's page is a flat run of blocks in one table cell. Nothing says how deep a block is, so the tree
 comes from the printed numbers. An ID is made of those numbers only, never of a position. Whatever
-looks wrong becomes a problem in the report, and is never repaired.
+looks wrong becomes a problem in the report, and is never repaired. If RBI prints a number twice in
+one list, neither item gets an ID.
 """
 
 from __future__ import annotations
@@ -150,7 +151,7 @@ class Node:
     label: str = ""
     """The printed number, such as "42", "(iv)" or "F.1"."""
     id: str | None = None
-    """Only for a numbered paragraph and what is numbered inside it."""
+    """Only for a numbered paragraph and what is numbered inside it, if no other has the number."""
     after: Kind | None = None
     """For the first item of a list that a proviso or other unnumbered text introduces."""
     list_style: str = ""
@@ -304,8 +305,8 @@ class _Builder:
             preface.children.append(_plain_node(block))
         for at in range(start, len(blocks)):
             self._add(blocks, at)
-        self._check_footnotes()
         self._check_ids()
+        self._check_footnotes()
         self._check_media(cell)
         return Direction(self._page, self._root, tuple(self._footnotes), tuple(self._problems))
 
@@ -561,17 +562,22 @@ class _Builder:
 
     def _check_ids(self) -> None:
         nodes = [node for node in self._root.walk() if node.id]
+        paragraphs = [(node, node.id) for node in nodes if node.kind is Kind.PARAGRAPH and node.id]
         for name, count in Counter(node.id for node in nodes).items():
             if count > 1:
                 self._problem("the same ID more than once", str(name))
+                for node in nodes:
+                    if node.id == name:
+                        # Nothing says which one is meant, so a citation stops at the part above.
+                        for part in node.walk():
+                            part.id = None
         lasts: dict[str, tuple[int, str]] = {}
-        for node in nodes:
-            if node.kind is Kind.PARAGRAPH and node.id:
-                part = node.id.rpartition("/")[0]
-                number = split_paragraph_label(node.label)
-                if not comes_after(number, lasts.get(part, (0, ""))):
-                    self._problem("a gap in the numbers before", node.id)
-                lasts[part] = number
+        for paragraph, number_id in paragraphs:
+            place = number_id.rpartition("/")[0]
+            number = split_paragraph_label(paragraph.label)
+            if not comes_after(number, lasts.get(place, (0, ""))):
+                self._problem("a gap in the numbers before", number_id)
+            lasts[place] = number
 
     def _check_media(self, cell: _Element) -> None:
         for _ in cell.iter("img", "svg", "object", "embed", "iframe"):

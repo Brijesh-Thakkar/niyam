@@ -83,6 +83,49 @@ make try-workers-ai  # do the Workers AI calls work? asks for an account ID and 
 
 What they test, and what came of it, is in [docs/experiments](docs/experiments).
 
+## Build a release of the rules
+
+These commands are for the builder. They need RBI's pages in `data/`, which is private, and they use a Postgres on this computer that keeps its files in `data/postgres`. None of them touches the production database.
+
+```bash
+make release-build     # read the 8 Directions of v0.1, and make a candidate
+make release-review    # show each date with the words that it comes from, and what a person must check
+make release-approve   # the same, and then you approve it by typing its name
+make release-publish   # make it the live release, on this computer only
+make release-rollback  # go back to the release before
+make release-status
+make show ID="cb-kyc-2025/42(1)" DATE=2026-12-24   # one paragraph, with its status on that day
+make check-dates       # let a fake clock pass midnight on 1 April 2027, when some rules change over
+```
+
+A release never changes after it is built: its manifest has the hash of every page and paragraph. No status is stored. It is worked out from the dates each time, so a rule that starts later starts by itself.
+
+Three limits to know about:
+
+- **We hold only today's text.** Where a footnote says that a part changed later, the status of that part, and of every larger part around it, is `unknown` before that date.
+- **Most start dates are the date printed on the Direction.** The rules say that they start at once, on issue, or when they are placed on RBI's website. A person approves each of these.
+- **Two items with the same printed number have no ID.** A citation stops at the part above them.
+
+## Check the test questions
+
+The 40 questions of v0.1 test whether Niyam finds the right rule, for the right type of institution, on
+the right date, and refuses when it should. [The annotation guide](docs/annotation-guide.md) says how
+to label one. The drafts quote RBI's text, so they stay in `data/questions/`, which git ignores.
+
+```bash
+make check-questions   # compare every quote and date with the corpus, and count the set
+make review-questions  # one question at a time: a approve, r reject, e write a correction, q stop
+make export-questions  # write the approved ones to evals/v0.1/, with the hash of the test labels
+```
+
+- Only a person approves a question. If the question or its paragraph changes later, it comes back.
+- `evals/v0.1/split.json` fixed the split before anything was measured: 12 for development and 28 for
+  the test. In each group, the hash of the ID chose, not a person.
+- The exported files have the SHA-256 of each quote and gold paragraph, and not RBI's words.
+- `packages/evals` scores answers in code. No language model judges anything, and every result is a
+  count, such as 20 of 28. With 28 test questions, one answer changes the result by 4 points, so
+  small differences between systems say nothing.
+
 ## Licence
 
 The [MIT licence](LICENSE) covers the source code in this repository only. It does not cover text published by the Reserve Bank of India or any other third party.

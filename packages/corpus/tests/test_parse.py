@@ -175,12 +175,23 @@ class TestNumbers:
             ("a gap in the numbers before", "lib/3 (b)"),
         ]
 
-    def test_equal_ids_are_reported_and_not_repaired(self) -> None:
-        found = direction(p("1. Books", "(i) x", "(i) y", "2. Rooms", "2. Fines"))
+    def test_equal_numbers_get_no_id_and_are_reported(self) -> None:
+        found = direction(
+            p("1. Books", "(1) x", "(i) One", "(a) Deep", "(i) Two", "(ii) Three", "2. x", "2. y")
+        )
 
-        assert ids(found) == ["1", "1(i)", "1(i)", "2", "2"]
-        assert ("the same ID more than once", "lib/1(i)") in problems(found)
+        # A citation stops at 1(1): nothing says which of the two "(i)" is meant.
+        assert ids(found) == ["1", "1(1)", "1(1)(ii)"]
+        assert ("the same ID more than once", "lib/1(1)(i)") in problems(found)
         assert ("the same ID more than once", "lib/2") in problems(found)
+        assert node(found, "1(1)").full_text() == "(1) x\n(i) One\n(a) Deep\n(i) Two\n(ii) Three"
+
+    def test_a_footnote_on_an_equal_number_names_the_part_above(self) -> None:
+        found = direction(
+            p("1. Books", "(i) One", f"(i) {marker(1)}Two"), notes=note(1, "Only a remark")
+        )
+
+        assert found.footnotes[0].nodes == ("lib/1",)
 
     def test_an_item_before_any_paragraph_has_no_id(self) -> None:
         found = direction(p("(1) x", "1. Books"))

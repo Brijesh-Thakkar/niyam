@@ -78,10 +78,20 @@ make kaggle-notebook  # rebuild the Kaggle notebook after any change in packages
 make ingest PAGE=name FILE=path  # keep an RBI page that the builder saved from a browser
 make originals # list the RBI pages that we keep in data/, and check every hash
 make parse    # parse those pages: text to data/parsed/, counts to results/v0.1/parse.json
+make release-build  # make a candidate release in the local Postgres, in data/postgres
+make release-review release-publish release-rollback release-status  # RELEASE=name if there are several
+make show ID="cb-kyc-2025/42(1)" DATE=2026-12-24  # one paragraph with its status, dates and basis
+make check-dates    # show the switch of 1 April 2027 on a fake clock, in a temporary database
+make check-questions  # compare the draft questions with the corpus, and count them
+make export-questions # write the approved ones to evals/v0.1/, with the hash of the test labels
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
 For the builder and CI only: `make rbi-access`. For the builder only: `make fetch PAGES="name name"` or `PAGES=all`. Both open RBI's site. Never run them, and never open an RBI page with any tool.
+
+For the builder only: `make release-approve`. Only a person approves a release, so never run it on real data, and never get around it.
+
+For the builder only: `make review-questions`. Only a person approves a test question, so never write to `data/questions/reviews.json`.
 
 For the builder only: `make try-workers-ai`, `production-database`, `cloudflare-login`, `cloudflare-logout`, `deploy-edge` and `smoke`. Never run them, except `deploy-edge` with `DRY_RUN=1` and a random key in a temporary file. Never read the file in `NIYAM_SECRETS_FILE`. Only CI builds the image.
 
@@ -103,7 +113,10 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - The Worker gets `API_ORIGIN` from `make deploy-edge`, never from `wrangler.jsonc`. The owner's database address never goes to Render (SEC-19).
 - `niyam_corpus/proof.py` checks that the parser lost nothing, so it never imports the parser, and its 99.5% is never lowered (COR-13). IDs come only from printed numbers. Problems are reported, never repaired.
 - Fetch RBI pages only through `niyam_corpus.fetch.Fetcher`. Test it with the local server in `packages/corpus/devtools/` and invented pages. Never weaken its pace, its hosts or its stop at a block (COR-01, COR-04).
-- **`packages/training` must never read, import or load test questions** (PRD 5.4). Task for Phase 3, when `packages/evals` exists: add the CI test that fails if it can.
+- A paragraph's status is never stored: `niyam_corpus.dates.status` works it out from the dates and a day (COR-23). Dates come only from the page's own words, with their basis. Sources that disagree, or none, give an unknown date and a line in the review.
+- What a release holds never changes, and triggers in the database refuse it. A correction is a new version in a new release.
+- **`packages/training` must never read, import or load test questions** (PRD 5.4). `packages/evals/tests/test_training_is_apart.py` fails if it can. Never weaken it.
+- `evals/v0.1/split.json` never changes. Scores are counted in code, and always reported as counts (PRD 10.2). Label questions by `docs/annotation-guide.md`.
 - `packages/training` has no GPU library in `uv.lock`, and nobody installs torch or downloads a model here. Only the builder runs `packages/training/kaggle/`, on Kaggle. Its code must work on Python 3.11.
 - A new package in the workspace needs its `pyproject.toml` in `.dockerignore`, or the API's image can't be built.
 - Never log query strings, bodies, headers, signatures, full IP addresses or the text of an error (OPS-02).
