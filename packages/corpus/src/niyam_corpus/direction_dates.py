@@ -43,7 +43,7 @@ _WHEN = (
     ),
 )
 _OTHER_START = re.compile(
-    r"come into (?:force|effect)|takes? effect|with effect from|\bw\.\s?e\.\s?f", re.IGNORECASE
+    r"come into (?:force|effect)|takes? effect\b|with effect from|\bw\.\s?e\.\s?f", re.IGNORECASE
 )
 _CHANGE_DATE = re.compile(
     rf"(?:with effect from|w\.\s?e\.\s?f\.?)\s+({PRINTED_DATE})", re.IGNORECASE

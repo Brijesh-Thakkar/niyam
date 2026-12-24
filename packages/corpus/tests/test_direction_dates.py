@@ -131,7 +131,14 @@ class TestTheStart:
         assert (dated().updated_as_on, dated().reference) == (None, "")
 
     def test_other_words_about_a_start_are_reported(self) -> None:
-        found = dated(p("Provided that rooms take effect later.", "2. x", "(1) w.e.f. May 1, 2030"))
+        found = dated(
+            p(
+                "Provided that rooms take effect later.",
+                "2. x",
+                "(1) w.e.f. May 1, 2030",
+                "3. Take effective care",
+            )
+        )
 
         assert problems(found) == [
             ("words about a start that we don't use", "lib/1"),
