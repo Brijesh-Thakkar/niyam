@@ -55,3 +55,9 @@ def page(body: str, *, start: str = START, end: str = END, notes: str = "") -> b
         f"{start}{body}{end}{'<hr>' if notes else ''}{notes}"
         "</td></tr></table></td></tr></table></div><div>Archives 2024</div></body></html>"
     ).encode()
+
+
+def direction(entity: str, topic: str, year: str, body: str, *, notes: str = "") -> bytes:
+    """A page that the store accepts as this Direction."""
+    title = f"Reserve Bank of India ({entity} - {topic}) Directions, {year}"
+    return page(body, start=f"<p>{title}</p>{START}", notes=notes)

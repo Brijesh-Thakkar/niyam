@@ -67,6 +67,8 @@ PAGES = {
         _page("cb-irac-2026", 13400, _CB, _IRAC),
     )
 }
+RELEASED = tuple(name for name in PAGES if "-irac-" not in name)
+"""The 8 Directions of v0.1. cb-irac-2026 has an image that we can't read."""
 
 
 def direction_title(body: bytes, charset: str = "utf-8") -> str:
