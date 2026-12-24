@@ -69,6 +69,8 @@ PAGES = {
 }
 RELEASED = tuple(name for name in PAGES if "-irac-" not in name)
 """The 8 Directions of v0.1. cb-irac-2026 has an image that we can't read."""
+SWITCH = ("cb-irac-2025", "cb-irac-2026")
+"""The second replaces the first on a date that it states itself."""
 
 
 def direction_title(body: bytes, charset: str = "utf-8") -> str:

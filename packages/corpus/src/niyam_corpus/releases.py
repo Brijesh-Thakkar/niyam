@@ -151,13 +151,14 @@ class Releases:
         with self._engine.connect() as connection:
             return [release.name for release in _online(connection)]
 
-    def find(self, name: str, paragraph_id: str) -> list[Found]:
-        """Return the versions of a paragraph that a release holds to be true, oldest first."""
+    def find(self, name: str, paragraph_id: str | None = None) -> list[Found]:
+        """Return the versions that a release holds to be true, of one paragraph or of all."""
         with self._engine.connect() as connection:
             rows = connection.execute(
                 text(
-                    f"{_VERSIONS} AND paragraph_id = :paragraph AND v.known_to IS NULL"
-                    " ORDER BY v.valid_from NULLS LAST, version"
+                    f"{_VERSIONS} AND v.known_to IS NULL"
+                    " AND (CAST(:paragraph AS text) IS NULL OR paragraph_id = :paragraph)"
+                    " ORDER BY v.valid_from NULLS LAST, paragraph_id, version"
                 ),
                 {"release": name, "paragraph": paragraph_id},
             )

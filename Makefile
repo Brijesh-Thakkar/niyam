@@ -32,7 +32,9 @@ RUN := $(UV) run --locked --all-packages
 	web-lint web-format-check web-types web-test check secrets workflows audit \
 	api-demo web-build site-demo dev \
 	production-database cloudflare-login cloudflare-logout deploy-edge smoke \
-	rbi-access fetch ingest originals parse try-workers-ai kaggle-notebook
+	rbi-access fetch ingest originals parse \
+	release-build release-review release-approve release-publish release-rollback release-status \
+	show check-dates try-workers-ai kaggle-notebook
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -132,6 +134,34 @@ originals: ## List the pages that we keep, and check every hash
 
 parse: ## Parse the pages that we keep: text to data/parsed/, counts to results/v0.1/parse.json
 	@$(RUN) python -m niyam_corpus.parse_pages
+
+# Releases live in a Postgres on this computer, in data/postgres. None of these touches production.
+# They print RBI's text, so never copy their output into a tracked file.
+RELEASES := $(RUN) python apps/api/devtools/release_commands.py
+
+release-build: ## Make a candidate release from the 8 Directions of v0.1
+	@$(RELEASES) build
+
+release-review: ## Show its dates with their basis, and what a person has to check: RELEASE=name
+	@$(RELEASES) review
+
+release-approve: ## For the builder only: show the review, and approve by typing the name
+	@$(RELEASES) approve
+
+release-publish: ## Make the approved release live: RELEASE=name
+	@$(RELEASES) publish
+
+release-rollback: ## Go back to the release before, or to another online one: RELEASE=name
+	@$(RELEASES) rollback
+
+release-status: ## List the releases
+	@$(RELEASES) status
+
+show: ## Show one paragraph on a day: ID="cb-kyc-2025/42(1)" DATE=2026-12-24
+	@$(RELEASES) show
+
+check-dates: ## Show how the asset classification rules switch on 1 April 2027, with a fake clock
+	@$(RELEASES) check-dates
 
 # This one asks for a Cloudflare account ID and token, and needs your own terminal.
 try-workers-ai: ## Check that the Workers AI calls work: one call for each case, not a benchmark
