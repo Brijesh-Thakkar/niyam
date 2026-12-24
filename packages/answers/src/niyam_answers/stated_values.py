@@ -97,9 +97,14 @@ _ONE_AS_A_WORD = re.compile(
 )
 _MORE = re.compile(r"\b(?:longer|greater|higher|larger) than\b")
 _LESS = re.compile(r"\b(?:shorter|lower|smaller) than\b")
+# "A minimum period of eight years" is "a minimum of eight years".
+_PERIOD_OF = re.compile(
+    r"\b(?P<side>minimum|maximum|(?:less|more|later) than|within|exceed(?:ing)?|at least|at most)"
+    r" (?:an? )?(?:notice )?(?:period|term|duration) of\b"
+)
 _AFTER = re.compile(
-    r"^\s*(?:[a-z]+\s+)?(?:or (?P<least>more|above|longer|later)"
-    r"|or (?P<most>less|fewer|below|under|shorter|earlier)"
+    r"^\s*(?:[a-z]+\s+)?(?:(?:or|and) (?P<least>more|above|longer|later)"
+    r"|(?:or|and) (?P<most>less|fewer|below|under|shorter|earlier)"
     r"|at (?:the )?(?P<side>least|most))\b"
 )
 
@@ -158,6 +163,7 @@ def _has_part(whole: Stated, part: Stated) -> bool:
 def _ready(text: str) -> str:
     text = plain(_ONE_AS_A_WORD.sub("a single", text))
     text = _LESS.sub("less than", _MORE.sub("more than", text))
+    text = _PERIOD_OF.sub(r"\g<side>", text)
     # "Once" alone is no number, and "at once" is a time limit.
     return re.sub(r"\btwice\b", "2 times", re.sub(r"\bthrice\b", "3 times", text))
 

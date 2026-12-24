@@ -25,8 +25,8 @@
     },
     "numbers": {
       "broken": 77,
-      "caught": 71,
-      "caught_by_this_row": 69,
+      "caught": 73,
+      "caught_by_this_row": 71,
       "correct": 33,
       "rejected": 1
     },
@@ -42,14 +42,14 @@
       "caught": 32,
       "caught_by_this_row": 32,
       "correct": 12,
-      "rejected": 1
+      "rejected": 0
     },
     "all": {
       "broken": 266,
-      "caught": 260,
-      "caught_by_this_row": 258,
+      "caught": 262,
+      "caught_by_this_row": 260,
       "correct": 97,
-      "rejected": 3
+      "rejected": 2
     }
   },
   "by_batch": {
@@ -62,10 +62,10 @@
     },
     "2": {
       "broken": 69,
-      "caught": 64,
-      "caught_by_this_row": 63,
+      "caught": 66,
+      "caught_by_this_row": 65,
       "correct": 35,
-      "rejected": 3
+      "rejected": 2
     }
   }
 }

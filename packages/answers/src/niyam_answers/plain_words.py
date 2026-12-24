@@ -27,6 +27,8 @@ def stem(word: str) -> str:
         if word.endswith(ending) and len(word) - len(ending) >= 3 and not word.endswith("ss"):
             word = word.removesuffix(ending) + ("y" if ending in ("ies", "ied") else "")
             break
+    if len(word) > 4 and word[-1] == word[-2] and word[-1] not in "aeiou":  # cancelled, cancels
+        return word[:-1]
     return word.removesuffix("e") if len(word) > 3 else word
 
 
