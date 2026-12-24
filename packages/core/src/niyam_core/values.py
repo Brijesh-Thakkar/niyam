@@ -52,17 +52,22 @@ _ONES = [
     "nineteen",
 ]
 _TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+_BELOW_100 = rf"(?:(?:{'|'.join(_TENS)})(?:[- ](?:{'|'.join(_ONES[1:10])}))?|(?:{'|'.join(_ONES)}))"
 _IN_WORDS = re.compile(
-    rf"\b(?:(?P<tens>{'|'.join(_TENS)})(?:[- ](?P<unit>{'|'.join(_ONES[1:10])}))?"
-    rf"|(?P<ones>{'|'.join(_ONES)}))\b"
+    rf"\b(?:(?P<hundreds>{'|'.join(_ONES[1:10])}) hundred(?:(?: and)? (?P<rest>{_BELOW_100}))?"
+    rf"|(?P<below>{_BELOW_100}))\b"
 )
 
 
 def _in_digits(found: re.Match[str]) -> str:
-    if found["ones"]:
-        return str(_ONES.index(found["ones"]))
-    unit = _ONES.index(found["unit"]) if found["unit"] else 0
-    return str((_TENS.index(found["tens"]) + 2) * 10 + unit)
+    hundreds = 100 * _ONES.index(found["hundreds"]) if found["hundreds"] else 0
+    words = re.split("[- ]", found["rest"] or found["below"] or "zero")
+    return str(
+        hundreds
+        + sum(
+            10 * (_TENS.index(word) + 2) if word in _TENS else _ONES.index(word) for word in words
+        )
+    )
 
 
 def plain(text: str) -> str:
@@ -75,7 +80,7 @@ def plain(text: str) -> str:
 
 # Values
 
-_NUMBER = r"(?<![\d.,])\d[\d,]*(?:\.\d+)?(?![\d])"
+_NUMBER = r"(?<![\d.,])\d(?:[\d,]*\d)?(?:\.\d+)?(?!\d)"
 _DURATION = re.compile(
     rf"(?P<number>{_NUMBER})\)?[\s-]*(?:(?P<kind>working|business|calendar)"
     r"(?:\s*/\s*(?:working|business))?[\s-]+)?(?P<unit>minute|hour|day|week|month|year)s?\b"
