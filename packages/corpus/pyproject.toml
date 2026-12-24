@@ -1,13 +1,15 @@
 [project]
 name = "niyam-corpus"
 version = "0.1.0"
-description = "Fetches RBI pages politely, for Niyam's corpus of rules"
+description = "Fetches, parses, dates and releases RBI's rules, for Niyam's corpus"
 requires-python = "==3.14.*"
 dependencies = [
     "defusedxml>=0.7.1",
     "httpx>=0.29.0",
     "lxml==6.2.1",
     "niyam-core",
+    "psycopg[binary]>=3.3.10",
+    "sqlalchemy>=2.1.10",
 ]
 
 [tool.uv.sources]

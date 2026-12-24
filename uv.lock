@@ -585,6 +585,8 @@ dependencies = [
     { name = "httpx" },
     { name = "lxml" },
     { name = "niyam-core" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "sqlalchemy" },
 ]
 
 [package.metadata]
@@ -593,6 +595,8 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "lxml", specifier = "==6.2.1" },
     { name = "niyam-core", editable = "packages/core" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 
 [[package]]
