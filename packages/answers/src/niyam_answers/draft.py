@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 MOST_CLAIMS = 5
 MOST_WORDS = 40
+MOST_CONDITIONS = 5
 
 _Text = Annotated[str, StringConstraints(min_length=1, max_length=4_000, pattern=r"\S")]
 
@@ -35,7 +36,7 @@ class Draft(_Strict):
 
     quotes: Annotated[list[Quote], Field(max_length=20)]
     claims: Annotated[list[DraftClaim], Field(max_length=MOST_CLAIMS)]
-    conditions: Annotated[list[_Text], Field(max_length=10)]
+    conditions: Annotated[list[_Text], Field(max_length=MOST_CONDITIONS)]
     missing: Annotated[str, Field(max_length=4_000)] | None
 
 
