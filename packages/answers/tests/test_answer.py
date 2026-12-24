@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from fake_answers import FakeChat, FakeFinder, FakeReply, draft
-from niyam_answers.answer import Answered, Answerer, Outcome, Reason
+from niyam_answers.answer import CHECKS, Answered, Answerer, Outcome, Reason, Step
 from niyam_answers.chat import CHECKER_MODEL, WRITER_MODEL
 from niyam_answers.question import Problem, Stop
 from niyam_core.entities import Entity
@@ -68,6 +68,36 @@ def test_after_the_choice_the_question_goes_on() -> None:
     assert isinstance(answerer.answer("What must an NBFC keep?", BANK, DAY), Stop)
     result = answerer.answer("What must an NBFC keep?", BANK, DAY, is_confirmed=True)
     assert isinstance(result, Answered)
+
+
+# What the page needs
+
+
+def test_it_says_what_is_happening_and_never_goes_back() -> None:
+    steps: list[Step] = []
+    Answerer(FakeFinder("town-2025/3"), FakeChat(WRONG, GOOD), None).answer(
+        QUESTION, BANK, DAY, on_step=steps.append
+    )
+
+    assert steps == [Step.SEARCHING, Step.WRITING, Step.VERIFYING]
+
+
+def test_the_shown_paragraphs_are_the_cited_or_the_closest_ones() -> None:
+    answered = ask(FakeChat(GOOD), "town-2025/2", "town-2025/3")
+    refused = ask(FakeChat(), "town-2025/2", "school-2025/3", score=0.1)
+
+    assert [one.part.paragraph_id for one in answered.paragraphs] == ["town-2025/3"]
+    # A search that lets another rulebook through can't bring it to the page.
+    assert [one.part.paragraph_id for one in refused.paragraphs] == ["town-2025/2"]
+
+
+def test_a_dropped_claim_names_the_checks_that_failed() -> None:
+    by_code = ask(FakeChat(WRONG, WRONG)).dropped
+    by_model = ask(FakeChat(GOOD, verdicts=[verdicts("partly")])).dropped
+
+    assert [one.checks for one in by_code] == [("numbers",), ("numbers",)]
+    assert [one.checks for one in by_model] == [("support",)]
+    assert len(CHECKS) == 8
 
 
 # The two signals (ADR 0006)

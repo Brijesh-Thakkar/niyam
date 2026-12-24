@@ -5,9 +5,11 @@ no result at all, because a worse one would look the same.
 """
 
 from collections.abc import Iterator, Sequence
+from copy import copy
 from dataclasses import dataclass, field, replace
 from datetime import date
 from enum import StrEnum
+from typing import Self
 
 from sqlalchemy import Engine, text
 
@@ -130,6 +132,12 @@ class Search:
             else:
                 self._terms.append((link, term_pattern(link.printed)))
         self._terms.sort(key=lambda term: -len(term[0].printed))  # the most exact term first
+
+    def with_service(self, service: Service) -> Self:
+        """Return the same search with its own way to Workers AI, so one question can be counted."""
+        other = copy(self)  # the release and the index are shared, and nothing changes them
+        other._service = service
+        return other
 
     def find(self, question: str, entity: str, day: date) -> Result:
         """Return the evidence for a question from one type of institution on one day."""

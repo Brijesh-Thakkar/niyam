@@ -1,11 +1,13 @@
 """Tests for the verifier (ANS-10, ANS-12, ANS-13). Every rule is invented."""
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
 
 from niyam_answers.draft import Draft
 from niyam_answers.verifier import Checked, Passage, Row, Verifier
+from niyam_corpus.dates import Basis, BasisKind, Dates
 from niyam_retrieval.corpus import SearchError, in_force
 from verifier_set import ENTITIES, invented_corpus
 
@@ -86,6 +88,20 @@ def test_one_bad_claim_does_not_touch_another() -> None:
 
     assert [bool(one.failures) for one in checked.claims] == [False, True]
     assert not checked.is_good
+
+
+def test_a_quote_from_an_inner_part_that_starts_later_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    claim, quote = "A library must keep a copy.", [("4@v1", "keep a copy of the letter")]
+    assert check(quote, claim).is_good
+
+    inner = next(one for one in CORPUS.parts.values() if one.paragraph_id == "town-2025/4(2)")
+    later = replace(inner, dates=Dates(date(2030, 1, 1), Basis(BasisKind.STATED, ())))
+    corpus = replace(CORPUS, parts={**CORPUS.parts, inner.sha256: later})
+    monkeypatch.setitem(globals(), "CORPUS", corpus)
+
+    assert [one.row for one in check(quote, claim).claims[0].failures] == [Row.SCOPE]
 
 
 def test_an_unknown_type_of_institution_is_an_error() -> None:
