@@ -106,6 +106,26 @@ Three limits to know about:
 - **Most start dates are the date printed on the Direction.** The rules say that they start at once, on issue, or when they are placed on RBI's website. A person approves each of these.
 - **Two items with the same printed number have no ID.** A citation stops at the part above them.
 
+## Check the test questions
+
+The 40 questions of v0.1 test whether Niyam finds the right rule, for the right type of institution, on
+the right date, and refuses when it should. [The annotation guide](docs/annotation-guide.md) says how
+to label one. The drafts quote RBI's text, so they stay in `data/questions/`, which git ignores.
+
+```bash
+make check-questions   # compare every quote and date with the corpus, and count the set
+make review-questions  # one question at a time: a approve, r reject, e write a correction, q stop
+make export-questions  # write the approved ones to evals/v0.1/, with the hash of the test labels
+```
+
+- Only a person approves a question. If the question or its paragraph changes later, it comes back.
+- `evals/v0.1/split.json` fixed the split before anything was measured: 12 for development and 28 for
+  the test. In each group, the hash of the ID chose, not a person.
+- The exported files have the SHA-256 of each quote and gold paragraph, and not RBI's words.
+- `packages/evals` scores answers in code. No language model judges anything, and every result is a
+  count, such as 20 of 28. With 28 test questions, one answer changes the result by 4 points, so
+  small differences between systems say nothing.
+
 ## Licence
 
 The [MIT licence](LICENSE) covers the source code in this repository only. It does not cover text published by the Reserve Bank of India or any other third party.
