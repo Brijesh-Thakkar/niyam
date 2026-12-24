@@ -1,8 +1,6 @@
 """Tests for the start command."""
 
 import json
-import logging
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -12,19 +10,10 @@ from fastapi import FastAPI
 from niyam_api.__main__ import main
 from niyam_api.settings import EXAMPLE_SIGNING_KEY
 
+pytestmark = pytest.mark.usefixtures("restore_logging")
+
 KEY = "0102" * 16
 DATABASE = "postgresql://niyam_api:hunter2@localhost/niyam"
-
-
-@pytest.fixture(autouse=True)
-def restore_logging() -> Iterator[None]:
-    """Undo what ``main`` does to the logging setup."""
-    root = logging.getLogger()
-    handlers, level = root.handlers[:], root.level
-    root.handlers.clear()
-    yield
-    root.handlers[:] = handlers
-    root.setLevel(level)
 
 
 @pytest.fixture

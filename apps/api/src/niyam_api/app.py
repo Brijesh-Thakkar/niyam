@@ -13,6 +13,7 @@ from starlette.responses import Response
 
 from niyam_api.access import undeclared_routes
 from niyam_api.database import Database, DatabaseUnavailableError
+from niyam_api.embedding_model import WrongModelError, check_embedding_model
 from niyam_api.errors import error_response
 from niyam_api.middleware import RequestContextMiddleware, SignedRequestMiddleware, context_of
 from niyam_core.clock import Clock, today_ist
@@ -64,6 +65,8 @@ def create_app(*, signing_keys: Sequence[bytes], database: Database, clock: Cloc
     @app.get("/readyz")
     def readyz() -> Health:
         database.ping()
+        # Also here, because a release can go live after the start (RET-04).
+        check_embedding_model(database)
         return Health()
 
     @app.get("/api/v1/meta")
@@ -80,8 +83,9 @@ def create_app(*, signing_keys: Sequence[bytes], database: Database, clock: Cloc
         # FastAPI's own handler repeats the caller's input. This one doesn't.
         return error_response(422, context_of(request.scope).request_id)
 
+    @app.exception_handler(WrongModelError)
     @app.exception_handler(DatabaseUnavailableError)
-    async def unavailable(request: Request, error: DatabaseUnavailableError) -> Response:
+    async def unavailable(request: Request, error: Exception) -> Response:
         context = context_of(request.scope)
         context.error = error
         return error_response(503, context.request_id)
