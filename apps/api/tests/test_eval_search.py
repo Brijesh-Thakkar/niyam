@@ -18,11 +18,12 @@ from fake_workers_ai import FakeCloudflare
 from invented_page import direction, p
 from niyam_core.clock import FixedClock
 from niyam_core.embedding import BGE_M3, MODELS
+from niyam_core.entities import Entity
 from niyam_corpus.originals import Originals
 from niyam_corpus.pages import PAGES, RELEASED
 from niyam_corpus.release import assemble
 from niyam_evals.facts import Fact, Kind
-from niyam_evals.questions import Entity, Family, Gold, Question, Reason
+from niyam_evals.questions import Family, Gold, Question, Reason
 from niyam_retrieval.index import prepare
 from niyam_retrieval.vectors import VectorStore
 

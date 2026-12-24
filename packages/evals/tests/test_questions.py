@@ -19,8 +19,8 @@ from invented_questions import (
     twins,
     whole_set,
 )
+from niyam_core.entities import Entity
 from niyam_evals.questions import (
-    Entity,
     Split,
     different_pairs,
     fingerprint,

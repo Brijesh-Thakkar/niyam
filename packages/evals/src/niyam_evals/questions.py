@@ -15,32 +15,11 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from niyam_core.canonical import sha256_of
+from niyam_core.entities import ENTITIES, Entity
 from niyam_corpus.dates import Dates, Status, status
 from niyam_corpus.pages import PAGES
 from niyam_corpus.versions import Version
 from niyam_evals.facts import Fact
-
-
-class Entity(StrEnum):
-    """The type of institution that asks."""
-
-    COMMERCIAL_BANK = "commercial_bank"
-    SMALL_FINANCE_BANK = "small_finance_bank"
-    URBAN_COOPERATIVE_BANK = "urban_cooperative_bank"
-    NBFC = "nbfc"
-
-
-_ENTITIES = {
-    "Commercial Banks": Entity.COMMERCIAL_BANK,
-    "Small Finance Banks": Entity.SMALL_FINANCE_BANK,
-    "Urban Co-operative Banks": Entity.URBAN_COOPERATIVE_BANK,
-    "Non-Banking Financial Companies": Entity.NBFC,
-}
-
-
-def entity_name(entity: Entity) -> str:
-    """Return the name that the corpus uses."""
-    return next(name for name, one in _ENTITIES.items() if one is entity)
 
 
 class Family(StrEnum):
@@ -149,7 +128,7 @@ def read_rules(versions: Iterable[Version]) -> dict[tuple[str, int], Rule]:
         name = version.paragraph_id
         numbers[name] += 1
         if version.known_to is None:
-            entity = _ENTITIES[PAGES[name.partition("/")[0]].entity]
+            entity = ENTITIES[PAGES[name.partition("/")[0]].entity]
             rules[name, numbers[name]] = Rule(entity, version.dates, version.text)
     return rules
 

@@ -3,9 +3,9 @@
 import pytest
 
 from niyam_core.embedding import BGE_M3, QWEN3
+from niyam_core.entities import Entity, entity_name
 from niyam_corpus.pages import PAGES, RELEASED
 from niyam_evals.baselines import Hit, System
-from niyam_evals.questions import Entity, entity_name
 from niyam_evals.scoring import Count
 from niyam_evals.search_scores import Tally, choose
 

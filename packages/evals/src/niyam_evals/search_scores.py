@@ -12,8 +12,9 @@ from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
 
 from niyam_core.embedding import BGE_M3
+from niyam_core.entities import entity_name
 from niyam_evals.baselines import Baselines, Hit, System
-from niyam_evals.questions import Question, Split, entity_name
+from niyam_evals.questions import Question, Split
 from niyam_evals.scoring import Count
 from niyam_retrieval.corpus import Corpus, Scope, in_force
 from niyam_retrieval.search import KEPT, Search, Why
