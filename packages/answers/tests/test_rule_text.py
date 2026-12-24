@@ -1,5 +1,7 @@
 """Tests for the words around a quote. Every rule is invented."""
 
+from dataclasses import replace
+
 import pytest
 
 from niyam_answers.exact import Span, find
@@ -95,3 +97,47 @@ def test_labels_are_left_out() -> None:
         "or",
         "5.",
     ]
+
+
+def changed(texts: dict[str, str]) -> Scope:
+    """Give some paragraphs other words."""
+    assert DAY
+    corpus = invented_corpus()
+    parts = {
+        sha: replace(one, text=texts.get(one.paragraph_id, one.text))
+        for sha, one in corpus.parts.items()
+    }
+    return in_force(replace(corpus, parts=parts), ENTITIES["town"], DAY)
+
+
+def test_an_item_that_its_paragraph_does_not_repeat_is_left_out() -> None:
+    """The item has a newer text, and the larger part still has the old one."""
+    scope = changed({"town-2025/4(2)": "(2) send the letter back;"})
+    outer = scope.parts["town-2025/4"]
+    span = find("copy of the letter", outer.text)
+    assert span is not None
+
+    assert narrowest(scope, outer, span) == (outer, span)
+
+
+def test_items_in_another_order_than_the_text_are_still_found() -> None:
+    first, second = "(1) lend a map;", "(2) lend a globe;"
+    scope = changed(
+        {
+            "town-2025/4": f"4. A library shall:\n{second}\n{first}",
+            "town-2025/4(1)": first,
+            "town-2025/4(2)": second,
+        }
+    )
+    outer = scope.parts["town-2025/4"]
+    span = find("lend a globe", outer.text)
+    assert span is not None
+
+    assert narrowest(scope, outer, span)[0].paragraph_id == "town-2025/4(2)"
+
+
+def test_a_paragraph_without_a_lead_introduces_nothing() -> None:
+    item = "(1) lend a map."
+    scope = changed({"town-2025/4": item, "town-2025/4(1)": item})
+
+    assert list(introductions(scope, scope.parts["town-2025/4(1)"], Span(4, 8))) == []

@@ -35,7 +35,7 @@ RUN := $(UV) run --locked --all-packages
 	rbi-access fetch ingest originals parse \
 	release-build release-review release-approve release-publish release-rollback release-status \
 	show check-dates check-questions review-questions export-questions try-workers-ai kaggle-notebook \
-	pgvector embed eval-search check-verifier
+	pgvector embed eval-search check-verifier ask eval-answers
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -61,8 +61,8 @@ types:
 
 test:
 	$(RUN) pytest --cov
-	@# Date logic (PRD 16), the filter (RET-05) and request signing need 100% line and branch coverage.
-	$(RUN) coverage report --include='*/niyam_core/clock.py,*/niyam_api/signing.py,*/niyam_corpus/dates.py,*/niyam_corpus/direction_dates.py,*/niyam_corpus/versions.py,*/niyam_retrieval/corpus.py' --fail-under=100
+	@# Date logic and the verifier (PRD 16), the filter (RET-05) and request signing need 100% line and branch coverage.
+	$(RUN) coverage report --include='*/niyam_core/clock.py,*/niyam_api/signing.py,*/niyam_corpus/dates.py,*/niyam_corpus/direction_dates.py,*/niyam_corpus/versions.py,*/niyam_retrieval/corpus.py,*/niyam_answers/verifier.py,*/niyam_answers/exact.py,*/niyam_answers/rule_text.py,*/niyam_answers/stated_values.py,*/niyam_answers/duty.py,*/niyam_answers/exceptions.py,*/niyam_answers/plain_words.py,*/niyam_answers/question.py,*/niyam_answers/draft.py' --fail-under=100
 
 web-lint:
 	$(NPM) run --silent lint
@@ -183,12 +183,18 @@ try-workers-ai: ## Check that the Workers AI calls work: one call for each case,
 pgvector: ## Build pgvector for this computer, if its processor can't run the packaged one
 	@$(RUN) python apps/api/devtools/build_pgvector.py
 
-# These two ask for the same account ID and token. They show the estimated neurons, and ask before they send anything.
+# These four ask for the same account ID and token. They show the estimated neurons, and ask before they send anything.
 embed: ## For the builder only: embed the new pieces with both models, into data/vectors/
 	@$(RUN) python apps/api/devtools/embed_pieces.py
 
 eval-search: ## For the builder only: compare R0 to R4 on the development questions
 	@$(RUN) python apps/api/devtools/eval_search.py
+
+ask: ## For the builder only: answer ENTITY=commercial_bank Q="..." from the live local release, with an optional DATE
+	@$(RUN) python apps/api/devtools/ask.py
+
+eval-answers: ## For the builder only: score the full system and plain RAG. SPLIT=development or SPLIT=test
+	@$(RUN) python apps/api/devtools/eval_answers.py
 
 check-verifier: ## Run the verifier on its own test set of invented answers, and list every miss
 	@$(RUN) python packages/answers/devtools/verifier_report.py

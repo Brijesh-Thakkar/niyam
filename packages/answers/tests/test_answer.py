@@ -1,13 +1,15 @@
 """Tests for the whole way of a question (ANS-01 to ANS-13). Every rule is invented."""
 
 import json
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
 import pytest
 
-from fake_answers import FakeChat, FakeFinder, draft
+from fake_answers import FakeChat, FakeFinder, FakeReply, draft
 from niyam_answers.answer import Answered, Answerer, Outcome, Reason
+from niyam_answers.chat import CHECKER_MODEL, WRITER_MODEL
 from niyam_answers.question import Problem, Stop
 from niyam_core.entities import Entity
 
@@ -278,6 +280,33 @@ def test_a_claim_falls_with_the_condition_that_named_its_exception() -> None:
     result = ask(lost, "town-2025/4(3)")
     assert result.outcome is Outcome.REFUSED
     assert [drop.by for drop in result.dropped] == ["support check", "verifier"]
+
+
+def test_a_condition_with_a_wrong_number_is_dropped_and_explained() -> None:
+    quote = ("town-2025/4(3)@v1", "repair a damaged book within 15 working days")
+    repair = "A library must repair a damaged book within 15 working days."
+    one = draft((repair, [quote]), conditions=["Not if the owner asks for it back in 3 days."])
+    chat = FakeChat(one, one)
+    result = ask(chat, "town-2025/4(3)")
+
+    assert result.outcome is Outcome.REFUSED
+    assert "condition" in chat.data(1)["problems"][1]
+    assert any("3 days" in one.reasons[0] for one in result.dropped)
+
+
+def test_a_reply_that_is_already_json_is_read_too() -> None:
+    """Some models on Workers AI return an object and not its text."""
+
+    class Ready(FakeChat):
+        def run(self, model: str, body: Mapping[str, object], max_tokens_out: int = 0) -> FakeReply:
+            content = super().run(model, body, max_tokens_out).result
+            assert isinstance(content, dict)
+            words = content["choices"][0]["message"]["content"]
+            return FakeReply({"response": json.loads(words)})
+
+    result = ask(Ready(GOOD))
+    assert result.outcome is Outcome.ANSWERED
+    assert result.models == {"writer": WRITER_MODEL, "checker": CHECKER_MODEL}
 
 
 # Future versions

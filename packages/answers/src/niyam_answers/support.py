@@ -76,8 +76,6 @@ def check_support(
     service: ChatService, statements: Sequence[Statement], usage: Usage
 ) -> dict[str, Support]:
     """Return a verdict for every statement. After two unusable replies there is no answer."""
-    if not statements:
-        return {}
     data = {
         "statements": [
             {
