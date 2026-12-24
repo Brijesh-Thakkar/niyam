@@ -9,6 +9,7 @@
 # Not installed in the image, but uv reads the settings of every package in the workspace.
 !packages/corpus/pyproject.toml
 !packages/evals/pyproject.toml
+!packages/retrieval/pyproject.toml
 !packages/training/pyproject.toml
 **/__pycache__
 **/.env*
