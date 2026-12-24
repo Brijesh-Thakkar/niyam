@@ -35,7 +35,7 @@ RUN := $(UV) run --locked --all-packages
 	rbi-access fetch ingest originals parse \
 	release-build release-review release-approve release-publish release-rollback release-status \
 	show check-dates check-questions review-questions export-questions try-workers-ai kaggle-notebook \
-	pgvector embed eval-search
+	pgvector embed eval-search check-verifier
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -189,6 +189,9 @@ embed: ## For the builder only: embed the new pieces with both models, into data
 
 eval-search: ## For the builder only: compare R0 to R4 on the development questions
 	@$(RUN) python apps/api/devtools/eval_search.py
+
+check-verifier: ## Run the verifier on its own test set of invented answers, and list every miss
+	@$(RUN) python packages/answers/devtools/verifier_report.py
 
 kaggle-notebook: ## Build the Kaggle notebook from packages/training. Commit the result
 	@$(RUN) python packages/training/devtools/build_notebook.py
