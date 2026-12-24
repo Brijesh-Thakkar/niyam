@@ -639,6 +639,7 @@ version = "0.1.0"
 source = { editable = "packages/evals" }
 dependencies = [
     { name = "bm25s" },
+    { name = "niyam-answers" },
     { name = "niyam-core" },
     { name = "niyam-corpus" },
     { name = "niyam-retrieval" },
@@ -650,6 +651,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "bm25s", specifier = "==0.3.17" },
+    { name = "niyam-answers", editable = "packages/answers" },
     { name = "niyam-core", editable = "packages/core" },
     { name = "niyam-corpus", editable = "packages/corpus" },
     { name = "niyam-retrieval", editable = "packages/retrieval" },

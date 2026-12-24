@@ -22,7 +22,7 @@ from niyam_retrieval.search import KEPT, Search, Why
 type Run = Callable[[Question, Scope], list[Hit]]
 """Ask one question, and get paragraphs from the best to the worst."""
 
-_QUESTIONS = TypeAdapter(tuple[Question, ...])
+QUESTIONS = TypeAdapter(tuple[Question, ...])
 
 
 class QuestionsError(Exception):
@@ -49,7 +49,7 @@ def read_development(folder: Path) -> list[Question]:
     """Read the approved development questions. Never open the test questions."""
     try:
         exported = json.loads((folder / f"{Split.DEVELOPMENT.value}.json").read_text())
-        questions = _QUESTIONS.validate_python(exported["questions"])
+        questions = QUESTIONS.validate_python(exported["questions"])
         split = json.loads((folder / "split.json").read_text())
     except FileNotFoundError:
         raise QuestionsError(
