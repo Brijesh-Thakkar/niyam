@@ -5,7 +5,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from niyam_evals.facts import Bound, Fact, Kind
+from niyam_core.values import Bound
+from niyam_evals.facts import Fact, Kind
 
 
 def fact(kind: Kind, *accepted: str, bound: Bound | None = None) -> Fact:
