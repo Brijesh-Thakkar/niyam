@@ -21,6 +21,7 @@ from certificates import trusted_certificates
 from cloudflare_account import ask_account, open_connection
 from local_postgres import check_pgvector, local_postgres, new_database
 from niyam_api.migrate import upgrade
+from niyam_api.workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi, worst_case
 from niyam_core.canonical import sha256_of
 from niyam_core.clock import Clock, SystemClock
 from niyam_core.embedding import EMBEDDING_MODEL, MODELS
@@ -48,7 +49,6 @@ from niyam_retrieval.vectors import VectorStore
 from private_errors import PrivateErrors, SafeError
 from private_input import require_terminal
 from secrets_file import REPOSITORY
-from workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi, worst_case
 
 DATA = REPOSITORY / "data"
 QUESTIONS = REPOSITORY / "evals" / "v0.1"

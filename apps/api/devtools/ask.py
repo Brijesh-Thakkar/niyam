@@ -24,6 +24,7 @@ from local_postgres import kept_database, kept_postgres
 from niyam_answers.answer import MEANING, Answered, Answerer, Outcome
 from niyam_answers.question import Problem, Stop, check_question
 from niyam_api.migrate import upgrade
+from niyam_api.workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi
 from niyam_core.clock import Clock, SystemClock, today_ist
 from niyam_core.embedding import EMBEDDING_MODEL
 from niyam_core.entities import Entity, entity_name
@@ -34,7 +35,6 @@ from private_errors import PrivateErrors, SafeError
 from private_input import require_terminal
 from processes import stop_cleanly_on_signals
 from secrets_file import REPOSITORY
-from workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi
 
 DATA = REPOSITORY / "data"
 

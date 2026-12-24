@@ -36,6 +36,10 @@ class CallsStoppedError(Exception):
     """No more calls make sense. The message is written here and holds no secret."""
 
 
+class QuotaUsedUpError(CallsStoppedError):
+    """Cloudflare says that today's free neurons are used up."""
+
+
 @dataclass(frozen=True)
 class Outcome:
     """What one call gave. ``problem`` is one of our own words, or empty."""
@@ -114,7 +118,7 @@ class WorkersAi:
         if status == 401 or (status == 403 and MODEL_NEEDS_PAID_PLAN not in codes):
             raise CallsStoppedError("Cloudflare refused the account ID or the token")
         if DAILY_ALLOCATION_USED in codes:
-            raise CallsStoppedError("today's free neurons are used up")
+            raise QuotaUsedUpError("today's free neurons are used up")
         return Outcome(
             model, seconds, status, problem, codes, result, tokens_in, tokens_out, used, basis
         )

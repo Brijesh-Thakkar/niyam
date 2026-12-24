@@ -24,11 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from certificates import trusted_certificates
 from cloudflare_account import ask_account, open_connection
-from niyam_core.clock import Clock, SystemClock
-from private_errors import PrivateErrors, SafeError
-from private_input import require_terminal
-from secrets_file import REPOSITORY
-from workers_ai import (
+from niyam_api.workers_ai import (
     NEURON_LIMIT,
     NO_SUCH_MODEL,
     PRICES,
@@ -37,6 +33,10 @@ from workers_ai import (
     Outcome,
     WorkersAi,
 )
+from niyam_core.clock import Clock, SystemClock
+from private_errors import PrivateErrors, SafeError
+from private_input import require_terminal
+from secrets_file import REPOSITORY
 
 RESULTS_FILE = REPOSITORY / "results" / "phase-0" / "workers-ai.json"
 MAX_TOKENS_OUT = 1_500

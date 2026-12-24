@@ -11,13 +11,13 @@ from niyam_answers.prompts import CHECKER
 from niyam_answers.support import VERDICTS_SCHEMA
 from niyam_answers.verifier import Passage
 from niyam_answers.writer import Request
+from niyam_api.workers_ai import neurons, worst_case
 from niyam_core.embedding import EMBEDDING_MODEL
 from niyam_retrieval.models import RERANKER, embedding_body, rerank_body
 from niyam_retrieval.search import RERANKED
 from niyam_retrieval.tokens import CONTEXT_LIMIT, PIECE_LIMIT, QUESTION_LIMIT
 from private_errors import SafeError
 from secrets_file import REPOSITORY
-from workers_ai import neurons, worst_case
 
 FLOOR_FILE = REPOSITORY / "config" / "answers-v0.1.json"
 

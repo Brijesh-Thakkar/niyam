@@ -37,6 +37,7 @@ from niyam_answers.chat import CHECKER_MODEL, WRITER_MODEL, ModelFailedError, Us
 from niyam_answers.prompts import PROMPTS
 from niyam_answers.writer import Request, Writer, write_unchecked
 from niyam_api.migrate import upgrade
+from niyam_api.workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi
 from niyam_core.canonical import sha256_of
 from niyam_core.clock import Clock, SystemClock
 from niyam_core.embedding import EMBEDDING_MODEL
@@ -65,7 +66,6 @@ from private_errors import PrivateErrors, SafeError
 from private_input import require_terminal
 from processes import stop_cleanly_on_signals
 from secrets_file import REPOSITORY
-from workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi
 
 FULL, PLAIN = "full system", "plain RAG"
 MEANING = {
