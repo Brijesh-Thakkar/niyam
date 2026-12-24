@@ -87,6 +87,8 @@ What they test, and what came of it, is in [docs/experiments](docs/experiments).
 
 These commands are for the builder. They need RBI's pages in `data/`, which is private, and they use a Postgres on this computer that keeps its files in `data/postgres`. None of them touches the production database.
 
+A release holds what search needs, so embed the pieces first ([Search the rules](#search-the-rules)).
+
 ```bash
 make release-build     # read the 8 Directions of v0.1, and make a candidate
 make release-review    # show each date with the words that it comes from, and what a person must check
@@ -105,6 +107,32 @@ Three limits to know about:
 - **We hold only today's text.** Where a footnote says that a part changed later, the status of that part, and of every larger part around it, is `unknown` before that date.
 - **Most start dates are the date printed on the Direction.** The rules say that they start at once, on issue, or when they are placed on RBI's website. A person approves each of these.
 - **Two items with the same printed number have no ID.** A citation stops at the part above them.
+
+## Search the rules
+
+There is no answer from a language model yet, and no page that searches. This is the part that finds the evidence.
+
+1. **One filter runs first.** It takes a release, a type of institution and a date, and returns the parts in force. Every other step refuses to run without its result. A rule that starts later gives only the note "this changes on" and its date.
+2. **Two searches** give 50 pieces each: by meaning (pgvector) and by words (BM25). Their rankings are merged, and a second model reranks the best 40.
+3. **The 8 best paragraphs** come back, then the paragraphs around them, the definitions of the terms that they use, and the paragraphs that they refer to, up to about 4,000 tokens. What didn't fit is named, and so is a reference that we can't follow.
+
+If a model on Workers AI fails, there is no result. A worse one would look the same.
+
+```bash
+make pgvector     # only if Postgres stops with "illegal instruction": build pgvector for this processor
+make embed        # for the builder: embed the new pieces with both models, into data/vectors/
+make eval-search  # for the builder: compare five ways to search, on the development questions only
+```
+
+`make embed` and `make eval-search` show the estimated neurons and wait for a "yes". Then they ask for the Cloudflare account ID and a token, and keep neither. `make embed` can stop at any time and continue later.
+
+`make eval-search` writes counts and IDs to `results/v0.1/search-development.json`. [ADR 0006](docs/adr/0006-two-day-version.md) has the rule that chooses the embedding model from them. It was written before the first run.
+
+Three limits to know about:
+
+- **The 350 tokens of a piece are our own careful count.** It isn't the reranker's tokenizer, which cuts at 512.
+- **Text outside the numbered paragraphs is never found**, such as a preface or a form. `make release-review` shows how many words that is.
+- **The API refuses to start with a release of another embedding model.** After changing the model, build a new release.
 
 ## Check the test questions
 
