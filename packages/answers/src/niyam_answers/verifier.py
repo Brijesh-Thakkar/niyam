@@ -108,7 +108,7 @@ class Verifier:
             (text, "")
             for citations, _ in cited
             for one in citations
-            for _, text in around(self._scope, one.part, one.span)
+            for text in self.surroundings(one)
         ]
         conditions, wrong = [], []
         for condition in draft.conditions:
@@ -153,6 +153,10 @@ class Verifier:
         """Return the words that introduce a quote in the rule, or nothing."""
         leads = introductions(self._scope, citation.part, citation.span)
         return "\n".join(reversed(list(dict.fromkeys(leads))))
+
+    def surroundings(self, citation: Citation) -> list[str]:
+        """Return the words of the quoted part, and those of the parts around it."""
+        return [text for _, text in around(self._scope, citation.part, citation.span)]
 
     def _quote(
         self, label: str, words: str, given: Mapping[str, Passage]
