@@ -19,11 +19,14 @@ from sqlalchemy.pool import NullPool
 from local_postgres import kept_database, kept_postgres, local_postgres, new_database
 from niyam_api.migrate import upgrade
 from niyam_core.clock import IST, Clock, FixedClock, SystemClock, ist_day_start_utc, today_ist
+from niyam_core.embedding import EMBEDDING_MODEL
 from niyam_corpus.dates import Status, status, status_now
 from niyam_corpus.originals import Originals
 from niyam_corpus.pages import RELEASED, SWITCH
-from niyam_corpus.release import ReleaseError, State, assemble, dates_to_json
+from niyam_corpus.release import Content, ReleaseError, State, assemble, dates_to_json
 from niyam_corpus.releases import Found, Releases
+from niyam_retrieval.index import prepare
+from niyam_retrieval.vectors import VectorStore
 from processes import stop_cleanly_on_signals
 
 DATA = Path(__file__).resolve().parents[3] / "data"
@@ -41,19 +44,25 @@ MEANING = {
 class Commands:
     """Each command returns the exit code."""
 
-    def __init__(self, releases: Releases, store: Originals, clock: Clock) -> None:
-        """Use the releases of one database and the originals of one store."""
+    def __init__(
+        self, releases: Releases, store: Originals, vectors: VectorStore, clock: Clock
+    ) -> None:
+        """Use the releases of one database, and the originals and vectors of one folder."""
+        self._vectors = vectors
         self._releases = releases
         self._store = store
         self._clock = clock
 
     def build(self) -> int:
         """Make a candidate from the 8 Directions."""
-        name = self._releases.build(lambda: assemble(self._store, RELEASED))
+        name = self._releases.build(lambda: self._content())
         parts = len(self._releases.find(name))
         print(f"{name} is a candidate, with {parts:,} parts of {len(RELEASED)} Directions.")
         print("Nothing is public. Next: make release-review")
         return 0
+
+    def _content(self) -> Content:
+        return prepare(assemble(self._store, RELEASED)).with_vectors(EMBEDDING_MODEL, self._vectors)
 
     def review(self, name: str) -> int:
         """Show the dates with their basis, and everything that a person has to look at."""
@@ -64,6 +73,8 @@ class Commands:
         print(f"Release {name}: {release.state.value}, manifest {release.manifest_sha256}")
         for one in release.review["directions"]:
             _print_direction(one)
+        if search := release.review.get("search"):
+            _print_search(search)
         problems = release.review["problems"]
         for origin, title in (("dates", "DATES TO REVIEW"), ("parser", "ERRORS OF THE PARSER")):
             found = [problem for problem in problems if problem["from"] == origin]
@@ -188,6 +199,19 @@ def _print_direction(one: Mapping[str, Any]) -> None:
         _print_dates(other["dates"], "    ")
 
 
+def _print_search(search: Mapping[str, Any]) -> None:
+    print(f"\nSEARCH: {search['pieces']:,} pieces, embedded with {search['model']}")
+    print(
+        "  Words outside the numbered parts, such as prefaces and forms, which search never finds:"
+    )
+    for page, words in search["words_outside"].items():
+        print(f"    {page}: {words:,}")
+    unresolved = search["unresolved"]
+    print(f"  References that we can't follow, so they are only recorded: {len(unresolved)}")
+    for one in unresolved:
+        print(f"    {one['where']}: {one['printed']}")
+
+
 def _print_dates(dates: Mapping[str, Any], indent: str) -> None:
     for word, day, basis in (
         ("Starts", dates["valid_from"], dates["from_basis"]),
@@ -269,7 +293,7 @@ def main(
             with _releases(None, clock) as releases:
                 return check_dates(releases, store)
         with _releases(data / "postgres", clock) as releases:
-            commands = Commands(releases, store, clock)
+            commands = Commands(releases, store, VectorStore(data / "vectors"), clock)
             match command:
                 case "build":
                     return commands.build()
