@@ -59,7 +59,7 @@ types:
 test:
 	$(RUN) pytest --cov
 	@# Date logic (PRD 16) and request signing need 100% line and branch coverage.
-	$(RUN) coverage report --include='*/niyam_core/clock.py,*/niyam_api/signing.py,*/niyam_corpus/dates.py,*/niyam_corpus/direction_dates.py' --fail-under=100
+	$(RUN) coverage report --include='*/niyam_core/clock.py,*/niyam_api/signing.py,*/niyam_corpus/dates.py,*/niyam_corpus/direction_dates.py,*/niyam_corpus/versions.py' --fail-under=100
 
 web-lint:
 	$(NPM) run --silent lint
