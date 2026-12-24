@@ -41,7 +41,7 @@
     },
     "sfb-kyc-2025": {
       "original_sha256": "bb057e0c779d5c5f520cd81975f8d48b3da84f9f551b92ec9c9d6e6e7e56ed58",
-      "parsed_sha256": "829dfe9373c1e8ab50a05e749f6d6caa47634d79f0ad174d077bc65c2670d956",
+      "parsed_sha256": "36be6fdc7c8f9bf4d5c20413ea97a2c87a0f4395567a75b4459ca75ba659311b",
       "is_enough": true,
       "coverage_percent": 100.0,
       "words": 22705,
@@ -50,7 +50,7 @@
       "extra_words": 0,
       "words_outside": 368,
       "paragraphs": 83,
-      "numbered_parts": 532,
+      "numbered_parts": 530,
       "kinds": {
         "chapter": 11,
         "direction": 1,
