@@ -21,7 +21,7 @@ required-version = ">=0.13.15"
 exclude-newer = "7 days"
 
 [tool.uv.workspace]
-members = ["apps/api", "packages/core", "packages/corpus", "packages/evals", "packages/retrieval", "packages/training"]
+members = ["apps/api", "packages/answers", "packages/core", "packages/corpus", "packages/evals", "packages/retrieval", "packages/training"]
 
 [tool.ruff]
 line-length = 100
@@ -85,14 +85,14 @@ ignore_missing_imports = true
 strict = true
 testpaths = ["apps", "packages"]
 addopts = ["--import-mode=importlib"]
-pythonpath = ["apps/api/devtools", "packages/corpus/devtools", "packages/evals/devtools", "packages/retrieval/devtools", "packages/training/devtools", "packages/training/kaggle"]
+pythonpath = ["apps/api/devtools", "packages/answers/devtools", "packages/corpus/devtools", "packages/evals/devtools", "packages/retrieval/devtools", "packages/training/devtools", "packages/training/kaggle"]
 filterwarnings = ["error"]
 cache_dir = ".cache/pytest"
 
 [tool.coverage.run]
 branch = true
 # Folders, not packages: Alembic loads migrations by path, not by import.
-source_dirs = ["apps/api/src", "packages/core/src", "packages/corpus/src", "packages/evals/src", "packages/retrieval/src", "packages/training/src"]
+source_dirs = ["apps/api/src", "packages/answers/src", "packages/core/src", "packages/corpus/src", "packages/evals/src", "packages/retrieval/src", "packages/training/src"]
 
 [tool.coverage.report]
 fail_under = 85  # PRD 16, "Test expectations"

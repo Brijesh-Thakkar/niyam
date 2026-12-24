@@ -9,6 +9,7 @@ import pytest
 REPOSITORY = Path(__file__).resolve().parents[3]
 FOLDERS = (
     "apps/api/src",
+    "packages/answers/src",
     "packages/core/src",
     "packages/corpus/src",
     "packages/retrieval/src",
@@ -61,7 +62,9 @@ def test_the_check_would_find_it(source: str) -> None:
     assert reaches_the_baselines(source)
 
 
-@pytest.mark.parametrize("package", ["niyam-api", "niyam-retrieval", "niyam-corpus"])
+@pytest.mark.parametrize(
+    "package", ["niyam-api", "niyam-answers", "niyam-retrieval", "niyam-corpus"]
+)
 def test_no_package_of_the_product_depends_on_them(package: str) -> None:
     lock = tomllib.loads((REPOSITORY / "uv.lock").read_text())
     needs = {
