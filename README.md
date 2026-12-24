@@ -110,7 +110,7 @@ Three limits to know about:
 
 ## Search the rules
 
-There is no answer from a language model yet, and no page that searches. This is the part that finds the evidence.
+This is the part that finds the evidence. No page of the site searches yet.
 
 1. **One filter runs first.** It takes a release, a type of institution and a date, and returns the parts in force. Every other step refuses to run without its result. A rule that starts later gives only the note "this changes on" and its date.
 2. **Two searches** give 50 pieces each: by meaning (pgvector) and by words (BM25). Their rankings are merged, and a second model reranks the best 40.
@@ -133,6 +133,35 @@ Three limits to know about:
 - **The 350 tokens of a piece are our own careful count.** It isn't the reranker's tokenizer, which cuts at 512.
 - **Text outside the numbered paragraphs is never found**, such as a preface or a form. `make release-review` shows how many words that is.
 - **The API refuses to start with a release of another embedding model.** After changing the model, build a new release.
+
+## Answer a question
+
+`packages/answers` answers from that evidence. It works on the builder's computer only: the API has no route for it yet, and nothing is measured yet.
+
+1. **The question is checked first**, before any model sees it. Personal data stops it: a PAN, an Aadhaar, card, account or phone number, or an email address. If it names another type of institution than the chosen one, Niyam asks which one is meant.
+2. **A floor refuses** if the best score of the reranker is too low.
+3. **The writer**, Gemma 4 on Workers AI, gives quotes first and then at most 5 claims. The question and the paragraphs are sent as data, never as instructions.
+4. **The verifier** is plain code. The quote must be in the stored paragraph letter for letter, and the paragraph must be in force for this type of institution. Numbers, time limits, "must" or "may", and exceptions must match. If something is wrong, the writer gets one more try, with the exact reasons.
+5. **The support check** asks gpt-oss-20b, from another family, whether the quotes support each claim. Only "supported" stays.
+6. **The result** is answered, refused or failed. If an essential claim falls, Niyam refuses, says why, and shows the closest paragraphs. An error at Cloudflare is "failed", never a guess. The paragraphs always come from the database.
+
+```bash
+make check-verifier    # run the verifier on invented answers, and list every mistake that it makes
+make ask ENTITY=commercial_bank Q="..."   # for the builder: one answer from the live local release
+make eval-answers SPLIT=development       # for the builder: set the floor, and score two systems
+make eval-answers SPLIT=test              # for the builder: only with committed code, floor and hash
+```
+
+The verifier has its own test set of invented library rules: 266 wrong answers and 97 right ones. It now catches 262 of the 266, and rejects 2 of the 97. Read that number with care: the same author wrote the cases and the verifier, and tuned it after the first runs. On a second batch that it had never seen, it caught 64 of 69 and rejected 3 of 35. The counts by row are in [results/v0.1/verifier.json](results/v0.1/verifier.json).
+
+Four limits to know about:
+
+- **The verifier can't always tell which number belongs to what.** If one quote holds two time limits, a claim that swaps them can pass. The support check is there for that, and it isn't measured yet.
+- **It can refuse a right claim**, for example "one day" where the rule says "24 hours".
+- **A question can have 500 characters, but usually only about 60 words.** The search model cuts longer ones without saying so, so Niyam stops them.
+- **Personal data is found by its pattern.** A name isn't noticed.
+
+`make eval-answers` compares the full system with plain RAG, which has the same writer but no filter, floor, verifier or support check. It writes counts and IDs only. Each run on the test questions is logged in `results/v0.1/test-runs.jsonl`, also one that fails.
 
 ## Check the test questions
 

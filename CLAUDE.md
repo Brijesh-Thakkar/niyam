@@ -85,6 +85,7 @@ make check-dates    # show the switch of 1 April 2027 on a fake clock, in a temp
 make pgvector         # build pgvector for this processor into .cache/, if the packaged one crashes
 make check-questions  # compare the draft questions with the corpus, and count them
 make export-questions # write the approved ones to evals/v0.1/, with the hash of the test labels
+make check-verifier   # run the verifier on its own invented test set, and list every miss
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
@@ -94,7 +95,7 @@ For the builder only: `make release-approve`. Only a person approves a release, 
 
 For the builder only: `make review-questions`. Only a person approves a test question, so never write to `data/questions/reviews.json`.
 
-For the builder only: `make embed` and `make eval-search`. They need the Workers AI token. Test them with `fake_workers_ai.py`.
+For the builder only: `make embed`, `make eval-search`, `make ask` and `make eval-answers`. They need the Workers AI token. Test them with `fake_workers_ai.py`.
 
 For the builder only: `make try-workers-ai`, `production-database`, `cloudflare-login`, `cloudflare-logout`, `deploy-edge` and `smoke`. Never run them, except `deploy-edge` with `DRY_RUN=1` and a random key in a temporary file. Never read the file in `NIYAM_SECRETS_FILE`. Only CI builds the image.
 
@@ -119,6 +120,8 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - A paragraph's status is never stored: `niyam_corpus.dates.status` works it out from the dates and a day (COR-23). Dates come only from the page's own words, with their basis. Sources that disagree, or none, give an unknown date and a line in the review.
 - Every search path takes a `Scope`, and only `niyam_retrieval.corpus.in_force` makes one (RET-05). Never add a path without it. The searches without filters stay in `niyam_evals.baselines`, which no product code may import.
 - If a model call fails, search raises an error. It never returns a worse result (RET-04).
+- Words shown as RBI's come from the database, never from a model (ANS-12). The verifier is code. Its test set never loses a hard case, and `results/v0.1/verifier.json` is written by `make check-verifier`.
+- A prompt is a versioned file. After a change, update its hash in `test_prompts.py`.
 - What a release holds never changes, and triggers in the database refuse it. A correction is a new version in a new release.
 - **`packages/training` must never read, import or load test questions** (PRD 5.4). `packages/evals/tests/test_training_is_apart.py` fails if it can. Never weaken it.
 - `evals/v0.1/split.json` never changes. Scores are counted in code, and always reported as counts (PRD 10.2). Label questions by `docs/annotation-guide.md`.
@@ -148,7 +151,7 @@ niyam/
     core/          schemas, IDs, dates, canonical JSON
     corpus/        fetch, parse, version, compare, release
     retrieval/     filters, BM25, vectors, fusion, rerank
-    answering/     gateway, prompts, evidence gate, verifier
+    answers/       question checks, prompts, writer, verifier, support check
     alerts/        change detection and change cards
     evals/         scoring, baselines, statistics, red team
     training/      dataset builder, LoRA training

@@ -12,8 +12,9 @@ from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
 
 from niyam_core.embedding import BGE_M3
+from niyam_core.entities import entity_name
 from niyam_evals.baselines import Baselines, Hit, System
-from niyam_evals.questions import Question, Split, entity_name
+from niyam_evals.questions import Question, Split
 from niyam_evals.scoring import Count
 from niyam_retrieval.corpus import Corpus, Scope, in_force
 from niyam_retrieval.search import KEPT, Search, Why
@@ -21,7 +22,7 @@ from niyam_retrieval.search import KEPT, Search, Why
 type Run = Callable[[Question, Scope], list[Hit]]
 """Ask one question, and get paragraphs from the best to the worst."""
 
-_QUESTIONS = TypeAdapter(tuple[Question, ...])
+QUESTIONS = TypeAdapter(tuple[Question, ...])
 
 
 class QuestionsError(Exception):
@@ -48,7 +49,7 @@ def read_development(folder: Path) -> list[Question]:
     """Read the approved development questions. Never open the test questions."""
     try:
         exported = json.loads((folder / f"{Split.DEVELOPMENT.value}.json").read_text())
-        questions = _QUESTIONS.validate_python(exported["questions"])
+        questions = QUESTIONS.validate_python(exported["questions"])
         split = json.loads((folder / "split.json").read_text())
     except FileNotFoundError:
         raise QuestionsError(

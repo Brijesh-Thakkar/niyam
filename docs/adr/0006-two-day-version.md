@@ -43,6 +43,19 @@ Recorded on 24 December 2026, before any search was measured.
 - **A piece belongs to one version of one paragraph.** A part with other dates than the paragraph around it gets its own pieces.
 - **The baselines without filters exist only in `packages/evals`.** The API doesn't depend on that package.
 
+## Answers in v0.1
+
+Recorded on 24 December 2026, before any answer was written or measured.
+
+- **A floor instead of a regression (PRD 7.4).** The PRD fits a logistic regression on the development questions, and chooses its threshold on the validation questions. We have 12 development questions and no validation set, so a fit would mean nothing. Two simple signals decide instead: a floor on the best score of the reranker, and what the writer itself says is missing.
+- **The rule for the floor, fixed now:** the highest value that refuses no answerable development question. A question is refused if its best score is *below* the floor, so the floor is the lowest best score among those questions. `make eval-answers SPLIT=development` works it out and saves it in `config/answers-v0.1.json`. After the first test run it can't change any more.
+- **The writer** is `@cf/google/gemma-4-26b-a4b-it`. **The support check** is `@cf/openai/gpt-oss-20b`, from another family (ANS-11). Neither is a Claude model, so the 40 questions may score them.
+- **The writer gives its reason to refuse inside `missing`**, as a code word at its start: `not_covered`, `case_facts` or `legal_advice`. So the answer format stays the one of PRD 7.5. The page shows our own sentence for that reason, never the writer's words.
+- **One question gets at most two drafts.** The second is asked for if the first isn't valid JSON, or if a claim fails the verifier.
+- **The verifier also reads the words around a quote** in the stored paragraph: its whole sentence, and the words that introduce a list, such as "A bank shall:". Otherwise a quote could stop just before "not", and an item of a list would have no duty at all.
+- **A claim without a duty word is allowed**, such as "The limit is 5 days". A claim with one needs the same strength in the rule.
+- **Answers aren't saved yet (ANS-14).** That comes with the API route.
+
 ## Alternatives rejected
 
 - **The phases in the PRD's order.** Nothing could answer a question for about 10 weeks.

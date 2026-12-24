@@ -57,6 +57,7 @@ def test_the_build_receives_only_the_files_it_needs() -> None:
         "apps/api/src",
         "packages/core/pyproject.toml",
         "packages/core/src",
+        "packages/answers/pyproject.toml",
         "packages/corpus/pyproject.toml",
         "packages/evals/pyproject.toml",
         "packages/retrieval/pyproject.toml",

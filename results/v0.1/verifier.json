@@ -1,0 +1,71 @@
+{
+  "what_this_is": "The verifier on its own test set of invented rules. It says nothing about how often a real answer is wrong.",
+  "cases_sha256": "128cdf5cee793659a875376431efc18e09e5df6c821ad8f3477aabcc80377b8e",
+  "rows": {
+    "id": {
+      "broken": 31,
+      "caught": 31,
+      "caught_by_this_row": 31,
+      "correct": 9,
+      "rejected": 0
+    },
+    "quote": {
+      "broken": 43,
+      "caught": 43,
+      "caught_by_this_row": 43,
+      "correct": 10,
+      "rejected": 0
+    },
+    "scope": {
+      "broken": 26,
+      "caught": 26,
+      "caught_by_this_row": 26,
+      "correct": 7,
+      "rejected": 0
+    },
+    "numbers": {
+      "broken": 77,
+      "caught": 73,
+      "caught_by_this_row": 71,
+      "correct": 33,
+      "rejected": 1
+    },
+    "duty": {
+      "broken": 57,
+      "caught": 57,
+      "caught_by_this_row": 57,
+      "correct": 26,
+      "rejected": 1
+    },
+    "exceptions": {
+      "broken": 32,
+      "caught": 32,
+      "caught_by_this_row": 32,
+      "correct": 12,
+      "rejected": 0
+    },
+    "all": {
+      "broken": 266,
+      "caught": 262,
+      "caught_by_this_row": 260,
+      "correct": 97,
+      "rejected": 2
+    }
+  },
+  "by_batch": {
+    "1": {
+      "broken": 197,
+      "caught": 196,
+      "caught_by_this_row": 195,
+      "correct": 62,
+      "rejected": 0
+    },
+    "2": {
+      "broken": 69,
+      "caught": 66,
+      "caught_by_this_row": 65,
+      "correct": 35,
+      "rejected": 2
+    }
+  }
+}

@@ -7,6 +7,7 @@
 !packages/core/pyproject.toml
 !packages/core/src
 # Not installed in the image, but uv reads the settings of every package in the workspace.
+!packages/answers/pyproject.toml
 !packages/corpus/pyproject.toml
 !packages/evals/pyproject.toml
 !packages/retrieval/pyproject.toml

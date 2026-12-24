@@ -1,0 +1,20 @@
+[project]
+name = "niyam-answers"
+version = "0.1.0"
+description = "Writes an answer from the evidence, checks each claim in code, and refuses when it should"
+requires-python = "==3.14.*"
+dependencies = [
+    "niyam-core",
+    "niyam-corpus",
+    "niyam-retrieval",
+    "pydantic>=2.14.4",
+]
+
+[tool.uv.sources]
+niyam-core = { workspace = true }
+niyam-corpus = { workspace = true }
+niyam-retrieval = { workspace = true }
+
+[build-system]
+requires = ["uv_build==0.13.15"]
+build-backend = "uv_build"

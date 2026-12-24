@@ -1,10 +1,11 @@
 """Tests for the pieces (RET-01, RET-02). Every page here is invented."""
 
+from collections import Counter
 from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from invented_page import marker, note, p, page, table
@@ -12,6 +13,7 @@ from niyam_corpus.direction_dates import read_dates
 from niyam_corpus.pages import PAGES
 from niyam_corpus.parse import parse
 from niyam_corpus.pieces import Piece
+from niyam_corpus.release import content_sha256
 from niyam_corpus.versions import Snapshot, Version, history
 from niyam_retrieval.cut import CutError, cut
 from niyam_retrieval.tokens import PIECE_LIMIT, at_most_tokens
@@ -124,6 +126,7 @@ TEXT = st.lists(st.sampled_from(["book", "KYC", "50,000", "\u20b9", "(x)", "end.
 
 
 @settings(max_examples=60, deadline=None)
+@example([("(1) ", []), ("(2) ", []), ("", ["book"] * 300)])
 @given(st.lists(st.tuples(st.sampled_from(["", "(1) ", "(2) ", "(a) ", "(i) "]), TEXT), max_size=8))
 def test_no_word_is_lost_and_no_piece_is_too_long(parts: list[tuple[str, list[str]]]) -> None:
     texts = [f"{label}start {' '.join(words)}" for label, words in parts]
@@ -131,5 +134,12 @@ def test_no_word_is_lost_and_no_piece_is_too_long(parts: list[tuple[str, list[st
     whole = next(one.text for one in versions if one.paragraph_id == f"{NAME}/2")
     made = [piece.text for piece in pieces if piece.paragraph_id != f"{NAME}/1"]
 
-    assert " ".join(made).split() == whole.split()
+    # A paragraph's own pieces come before those of its parts, also the words after the last part.
+    # So the order is checked inside each version, and the words over all of them.
+    assert Counter(" ".join(made).split()) == Counter(whole.split())
+    ends: Counter[str] = Counter()
+    exact = {content_sha256(one): one.text for one in versions}
+    for piece in pieces:
+        text, sha = exact[piece.version_sha256], piece.version_sha256
+        ends[sha] = text.index(piece.text, ends[sha]) + len(piece.text)
     assert all(at_most_tokens(piece.searched) < PIECE_LIMIT for piece in pieces)

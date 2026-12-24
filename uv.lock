@@ -8,6 +8,7 @@ exclude-newer-span = "P7D"
 
 [manifest]
 members = [
+    "niyam-answers",
     "niyam-api",
     "niyam-core",
     "niyam-corpus",
@@ -553,6 +554,25 @@ wheels = [
 ]
 
 [[package]]
+name = "niyam-answers"
+version = "0.1.0"
+source = { editable = "packages/answers" }
+dependencies = [
+    { name = "niyam-core" },
+    { name = "niyam-corpus" },
+    { name = "niyam-retrieval" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "niyam-core", editable = "packages/core" },
+    { name = "niyam-corpus", editable = "packages/corpus" },
+    { name = "niyam-retrieval", editable = "packages/retrieval" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
+
+[[package]]
 name = "niyam-api"
 version = "0.1.0"
 source = { editable = "apps/api" }
@@ -619,6 +639,7 @@ version = "0.1.0"
 source = { editable = "packages/evals" }
 dependencies = [
     { name = "bm25s" },
+    { name = "niyam-answers" },
     { name = "niyam-core" },
     { name = "niyam-corpus" },
     { name = "niyam-retrieval" },
@@ -630,6 +651,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "bm25s", specifier = "==0.3.17" },
+    { name = "niyam-answers", editable = "packages/answers" },
     { name = "niyam-core", editable = "packages/core" },
     { name = "niyam-corpus", editable = "packages/corpus" },
     { name = "niyam-retrieval", editable = "packages/retrieval" },
