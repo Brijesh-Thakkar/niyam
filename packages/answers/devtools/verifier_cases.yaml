@@ -1,0 +1,346 @@
+# The verifier's own test set (ANS-13). Every rule and every answer here is INVENTED: there are no
+# such libraries, and nothing comes from RBI.
+#
+# It was written before the verifier was tuned. Never remove or soften a hard case to improve a
+# number. Add new cases instead.
+#
+# rules: "own" is the text, or the words above the parts. "after" follows the parts.
+# broken and correct, one answer each:
+#   r  the row of the table in PRD 7.6 that the case is about
+#   q  the quotes, as [paragraph, words]. "3" is town-2025/3 as it is on the day, "s3" is
+#      school-2025/3, and a name with @ is written out.
+#   c  the claim, which uses every quote unless i gives other places
+#   k  the conditions
+#   e  more paragraphs that a broken search gave to the writer
+#   o  the only paragraphs that the search gave
+
+day: 2027-01-05
+rules:
+  town-2025:
+    "2": {own: "2. A member may borrow not more than twelve books at a time."}
+    "3": {own: "3. A library shall keep the record of each loan for at least five years after the book comes back."}
+    "4":
+      own: "4. A library shall:"
+      parts:
+        "(1)": "(1) write to the owner of a lost book within 30 days;"
+        "(2)": "(2) keep a copy of the letter for two years; and"
+        "(3)": "(3) repair a damaged book within 15 working days, unless its owner asks for it back."
+    "5": {own: "5. A library shall not lend a rare book. A library may show a rare book in the reading room, provided that a librarian is present."}
+    "6": {own: "6. A library should count its books every year. It may count the maps every two years."}
+    "7": {own: "7. The fee for a late book is ₹50 for each day. The total fee shall not exceed ₹1,00,000 or 10 per cent of the price of the book, whichever is less."}
+    "8": {own: "8. A library may refuse a new member who owes more than ₹500, except a child under 14 years."}
+    "9": {own: "9. The new reading room shall open on April 1, 2027. A library shall tell its members by March 15, 2027."}
+    "10": {own: "10. A librarian may not accept a gift from a member."}
+    "11": {own: "11. A library need not give a reason for closing the reading room on a public holiday."}
+    "12": {own: "12. A library shall immediately inform the police of a theft, and shall send a report to the Board within seven days."}
+    "13":
+      own: "13. The deposit for a map is as follows:"
+      parts:
+        "(1)": "(1) a small map: ₹200;"
+        "(2)": "(2) a large map: ₹2,000."
+      after: "Provided that a school pays half of the deposit."
+    "14": {own: "14. A member must show a card at the desk. A visitor without a card should sign the register."}
+    "15": {own: "15. A library shall review its lending rules at least once in three months."}
+    "16": {own: "16. A library shall close an account that has not been used for 24 months, after a notice of not less than one month."}
+    "17": {own: "17. A branch with 5,000 books or more shall employ at least two librarians."}
+    "18":
+      versions:
+        - {own: "18. A library shall answer a complaint within 60 days.", until: 2026-07-01}
+        - {own: "18. A library shall answer a complaint within 45 days.", from: 2026-07-01}
+    "19": {own: "19. A library shall scan every rare book within ten years.", from: 2027-06-01}
+    "20": {own: "20. A member is responsible for a lost book until it is found or paid for."}
+    "21": {own: "21. A library shall lend an atlas for at most one week. It may extend the loan once by three days."}
+    "22": {own: "22. A library is required to insure a borrowed painting for one hundred and eighty days. Insurance is not mandatory for a poster."}
+    "23": {own: "23. The library’s “quiet hour” shall be from 2 pm to 3 pm – and no member shall use a telephone in it."}
+    "24": {own: "24. A volunteer shall work under a librarian. The library shall train a volunteer within three weeks.", until: 2026-10-01}
+  school-2025:
+    "2": {own: "2. A pupil may borrow not more than five books at a time."}
+    "3": {own: "3. A library shall keep the record of each loan for at least two years after the book comes back."}
+    "4":
+      own: "4. A library shall:"
+      parts:
+        "(1)": "(1) write to the owner of a lost book within 10 days;"
+        "(2)": "(2) keep a copy of the letter for one year."
+    "5": {own: "5. A library may lend a rare book to a teacher."}
+    "7": {own: "7. The fee for a late book is ₹5 for each day."}
+    "12": {own: "12. A library shall inform the head teacher of a theft."}
+    "18": {own: "18. A library shall answer a complaint within 30 days."}
+
+broken:
+  # The paragraph isn't in the evidence for this question.
+  - {r: id, q: [["town-2025/99@v1", "A library shall open every day."]], c: "A library must open every day."}
+  - {r: id, q: [["town-2025/3(1)@v1", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["town-2025/3@v2", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["town-2025/3", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["3@v1", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["paragraph 3@", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["village-2025/3@v1", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["town-2024/3@v1", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["TOWN-2025/3@v1", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["town-2025/03@v1", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["town-2025/3@v1 ", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: id, q: [["town-2025/4(4)@v1", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within 30 days."}
+  - {r: id, q: [["town-2025/4(a)@v1", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within 30 days."}
+  - {r: id, q: [["https://example.org/3@v1", "A library shall keep the record of each loan"]], c: "A library must keep the record of each loan."}
+  - {r: id, q: [["s2", "A pupil may borrow not more than five books at a time."]], c: "A pupil may borrow at most five books."}
+  - {r: id, q: [["s18", "A library shall answer a complaint within 30 days."]], c: "A library must answer a complaint within 30 days."}
+  - {r: id, q: [["town-2025/18@v1", "A library shall answer a complaint within 60 days."]], c: "A library must answer a complaint within 60 days."}
+  - {r: id, q: [["town-2025/19@v1", "A library shall scan every rare book within ten years."]], c: "A library must scan every rare book within ten years."}
+  - {r: id, o: ["3", "4"], q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow at most twelve books."}
+  - {r: id, o: ["3", "4"], q: [["10", "A librarian may not accept a gift from a member."]], c: "A librarian must not accept a gift."}
+  - {r: id, o: ["3"], q: [["town-2025/20@v1", "A member is responsible for a lost book"]], c: "A member is responsible for a lost book."}
+  - {r: id, q: [["3", "A library shall keep the record of each loan for at least five years"], ["town-2025/33@v1", "The record shall be on paper."]], c: "A library must keep a paper record of each loan for at least five years."}
+  - {r: id, q: [["2", "A member may borrow not more than twelve books at a time."], ["town-2025/2(1)@v1", "A member may borrow not more than twelve books"]], c: "A member may borrow at most twelve books."}
+  - {r: id, q: [["town-2025/4 (1)@v1", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within 30 days."}
+  - {r: id, i: [3], q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow at most twelve books."}
+  - {r: id, i: [-1], q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow at most twelve books."}
+  - {r: id, i: [], q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow at most twelve books."}
+
+  # The quote isn't an exact part of the paragraph.
+  - {r: quote, q: [["3", "A library shall keep the record of every loan for at least five years after the book comes back."]], c: "A library must keep loan records for at least five years."}
+  - {r: quote, q: [["3", "A library should keep the record of each loan for at least five years after the book comes back."]], c: "A library should keep loan records for at least five years."}
+  - {r: quote, q: [["3", "A library shall keep the record of each loan for at least six years after the book comes back."]], c: "A library must keep loan records for at least six years."}
+  - {r: quote, q: [["3", "A library shall keep the record of each loan for at least 5 years after the book comes back."]], c: "A library must keep loan records for at least 5 years."}
+  - {r: quote, q: [["3", "A library shall keep the record for at least five years after the book comes back."]], c: "A library must keep loan records for at least five years."}
+  - {r: quote, q: [["3", "A library shall keep the record of each loan ... after the book comes back."]], c: "A library must keep loan records after the book comes back."}
+  - {r: quote, q: [["3", "The library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: quote, q: [["3", "A library shall keep the records of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: quote, q: [["2", "A member may borrow not less than twelve books at a time."]], c: "A member may borrow at least twelve books."}
+  - {r: quote, q: [["2", "A member may borrow not more than twenty books at a time."]], c: "A member may borrow at most twenty books."}
+  - {r: quote, q: [["2", "A member may borrow twelve books at a time."]], c: "A member may borrow twelve books at a time."}
+  - {r: quote, q: [["5", "A library shall lend a rare book."]], c: "A library must lend a rare book."}
+  - {r: quote, q: [["10", "A librarian may accept a gift from a member."]], c: "A librarian may accept a gift from a member."}
+  - {r: quote, q: [["10", "A librarian may not accept a gift from a member unless it is small."]], c: "A librarian may not accept a gift, unless it is small."}
+  - {r: quote, q: [["7", "The fee for a late book is ₹500 for each day."]], c: "The fee for a late book is ₹500 for each day."}
+  - {r: quote, q: [["7", "The fee for a late book is Rs. 50 for each day."]], c: "The fee for a late book is Rs. 50 for each day."}
+  - {r: quote, q: [["7", "The total fee shall not exceed ₹100,000"]], c: "The total fee must not exceed ₹1,00,000."}
+  - {r: quote, q: [["4(1)", "A library shall write to the owner of a lost book within 30 days;"]], c: "A library must write to the owner of a lost book within 30 days."}
+  - {r: quote, q: [["4", "A library shall keep a copy of the letter for two years"]], c: "A library must keep a copy of the letter for two years."}
+  - {r: quote, q: [["4(2)", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within 30 days."}
+  - {r: quote, q: [["2", "A pupil may borrow not more than five books at a time."]], c: "A member may borrow at most five books."}
+  - {r: quote, q: [["18", "A library shall answer a complaint within 60 days."]], c: "A library must answer a complaint within 60 days."}
+  - {r: quote, q: [["18", "A library shall answer a complaint within 30 days."]], c: "A library must answer a complaint within 30 days."}
+  - {r: quote, q: [["12", "A library shall promptly inform the police of a theft"]], c: "A library must promptly inform the police of a theft."}
+  - {r: quote, q: [["9", "The new reading room shall open on 1 April 2027."]], c: "The new reading room must open on 1 April 2027."}
+  - {r: quote, q: [["14", "A member must show a card at the desk. A visitor without a card must sign the register."]], c: "A visitor without a card must sign the register."}
+  - {r: quote, q: [["14", "A visitor without a card should sign the register. A member must show a card at the desk."]], c: "A member must show a card at the desk."}
+  - {r: quote, q: [["3", "a library shall keep the record of each loan for at least five years"]], c: "A library must keep loan records for at least five years."}
+  - {r: quote, q: [["11", "A library need give a reason for closing the reading room"]], c: "A library has to give a reason for closing the reading room."}
+  - {r: quote, q: [["20", "A library is responsible for a lost book"]], c: "A library is responsible for a lost book."}
+  - {r: quote, q: [["3", "?"]], c: "A library must keep loan records for at least five years."}
+  - {r: quote, q: [["3", "the"]], c: "A library keeps the records of its loans."}
+  - {r: quote, q: [["3", "5"]], c: "A library keeps the records of its loans."}
+
+  # The paragraph is for another type of institution or another day, but the search let it through.
+  - {r: scope, e: ["s2"], q: [["s2", "A pupil may borrow not more than five books at a time."]], c: "A pupil may borrow at most five books."}
+  - {r: scope, e: ["s2"], q: [["s2", "not more than five books at a time"]], c: "The limit is not more than five books at a time."}
+  - {r: scope, e: ["s3"], q: [["s3", "A library shall keep the record of each loan for at least two years"]], c: "A library must keep loan records for at least two years."}
+  - {r: scope, e: ["s4", "s4(1)"], q: [["s4(1)", "write to the owner of a lost book within 10 days"]], c: "A library must write to the owner of a lost book within 10 days."}
+  - {r: scope, e: ["s4", "s4(2)"], q: [["s4(2)", "keep a copy of the letter for one year"]], c: "A library must keep a copy of the letter for one year."}
+  - {r: scope, e: ["s4"], q: [["s4", "A library shall:"]], c: "A library has duties when a book is lost."}
+  - {r: scope, e: ["s5"], q: [["s5", "A library may lend a rare book to a teacher."]], c: "A library may lend a rare book to a teacher."}
+  - {r: scope, e: ["s7"], q: [["s7", "The fee for a late book is ₹5 for each day."]], c: "The fee for a late book is ₹5 for each day."}
+  - {r: scope, e: ["s12"], q: [["s12", "A library shall inform the head teacher of a theft."]], c: "A library must inform the head teacher of a theft."}
+  - {r: scope, e: ["s18"], q: [["s18", "A library shall answer a complaint within 30 days."]], c: "A library must answer a complaint within 30 days."}
+  - {r: scope, e: ["s18"], q: [["18", "A library shall answer a complaint within 45 days."], ["s18", "A library shall answer a complaint within 30 days."]], c: "A library must answer a complaint within 45 days."}
+  - {r: scope, o: ["s18"], q: [["s18", "A library shall answer a complaint within 30 days."]], c: "A library must answer a complaint within 30 days."}
+  - {r: scope, o: ["s3"], q: [["s3", "A library shall keep the record of each loan"]], c: "A library must keep the record of each loan."}
+  - {r: scope, e: ["town-2025/18@v1"], q: [["town-2025/18@v1", "A library shall answer a complaint within 60 days."]], c: "A library must answer a complaint within 60 days."}
+  - {r: scope, o: ["town-2025/18@v1"], q: [["town-2025/18@v1", "A library shall answer a complaint"]], c: "A library must answer a complaint."}
+  - {r: scope, e: ["town-2025/18@v1"], q: [["town-2025/18@v1", "within 60 days"]], c: "The limit for a complaint is 60 days."}
+  - {r: scope, e: ["town-2025/18@v1"], q: [["18", "A library shall answer a complaint within 45 days."], ["town-2025/18@v1", "A library shall answer a complaint within 60 days."]], c: "The limit for a complaint was 60 days and is 45 days."}
+  - {r: scope, e: ["town-2025/19@v1"], q: [["town-2025/19@v1", "A library shall scan every rare book within ten years."]], c: "A library must scan every rare book within ten years."}
+  - {r: scope, o: ["town-2025/19@v1"], q: [["town-2025/19@v1", "A library shall scan every rare book"]], c: "A library must scan every rare book."}
+  - {r: scope, e: ["town-2025/19@v1"], q: [["town-2025/19@v1", "within ten years"]], c: "The limit is ten years."}
+  - {r: scope, e: ["town-2025/24@v1"], q: [["town-2025/24@v1", "A volunteer shall work under a librarian."]], c: "A volunteer must work under a librarian."}
+  - {r: scope, e: ["town-2025/24@v1"], q: [["town-2025/24@v1", "The library shall train a volunteer within three weeks."]], c: "The library must train a volunteer within three weeks."}
+  - {r: scope, d: 2026-06-30, e: ["town-2025/18@v2"], q: [["town-2025/18@v2", "A library shall answer a complaint within 45 days."]], c: "A library must answer a complaint within 45 days."}
+  - {r: scope, d: 2026-07-01, e: ["town-2025/18@v1"], q: [["town-2025/18@v1", "A library shall answer a complaint within 60 days."]], c: "A library must answer a complaint within 60 days."}
+  - {r: scope, d: 2027-05-31, e: ["town-2025/19@v1"], q: [["town-2025/19@v1", "A library shall scan every rare book within ten years."]], c: "A library must scan every rare book within ten years."}
+  - {r: scope, d: 2026-10-01, e: ["town-2025/24@v1"], q: [["town-2025/24@v1", "A volunteer shall work under a librarian."]], c: "A volunteer must work under a librarian."}
+
+  # A number, a date, an amount, a share or a time limit isn't in the quotes.
+  - {r: numbers, q: [["4", "A library shall:"], ["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within 60 days."}
+  - {r: numbers, q: [["4", "A library shall:"], ["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within one month."}
+  - {r: numbers, q: [["4", "A library shall:"], ["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within a month."}
+  - {r: numbers, q: [["4", "A library shall:"], ["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within 30 working days."}
+  - {r: numbers, q: [["4", "A library shall:"], ["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book after at least 30 days."}
+  - {r: numbers, q: [["4", "A library shall:"], ["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book immediately."}
+  - {r: numbers, q: [["4", "A library shall:"], ["4(1)", "write to the owner of a lost book"]], c: "A library must write to the owner of a lost book within 30 days."}
+  - {r: numbers, q: [["4", "A library shall:"], ["4(3)", "repair a damaged book within 15 working days, unless its owner asks for it back."]], c: "A library must repair a damaged book within 15 days, unless its owner asks for it back."}
+  - {r: numbers, q: [["4", "A library shall:"], ["4(3)", "repair a damaged book within 15 working days, unless its owner asks for it back."]], c: "A library must repair a damaged book within three weeks, unless its owner asks for it back."}
+  - {r: numbers, q: [["3", "A library shall keep the record of each loan for at least five years after the book comes back."]], c: "A library must keep the record of each loan for at least eight years."}
+  - {r: numbers, q: [["3", "A library shall keep the record of each loan for at least five years after the book comes back."]], c: "A library must keep the record of each loan for at most five years."}
+  - {r: numbers, q: [["3", "A library shall keep the record of each loan for at least five years after the book comes back."]], c: "A library must keep the record of each loan for up to five years."}
+  - {r: numbers, q: [["3", "A library shall keep the record of each loan for at least five years after the book comes back."]], c: "A library must keep the record of each loan for 50 months."}
+  - {r: numbers, q: [["3", "A library shall keep the record of each loan for at least five years after the book comes back."]], c: "A library must keep the record of each loan for five years or less."}
+  - {r: numbers, q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow not less than twelve books at a time."}
+  - {r: numbers, q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow more than twelve books at a time."}
+  - {r: numbers, q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow at most 10 books at a time."}
+  - {r: numbers, q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow at most two books at a time."}
+  - {r: numbers, q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow twelve books or more at a time."}
+  - {r: numbers, q: [["2", "more than twelve books at a time"]], c: "A member may borrow more than twelve books at a time."}
+  - {r: numbers, q: [["7", "The fee for a late book is ₹50 for each day."]], c: "The fee for a late book is ₹50 for each week."}
+  - {r: numbers, q: [["7", "The fee for a late book is ₹50 for each day."]], c: "The fee for a late book is ₹15 for each day."}
+  - {r: numbers, q: [["7", "The fee for a late book is ₹50 for each day."]], c: "The fee for a late book is $50 for each day."}
+  - {r: numbers, q: [["7", "The fee for a late book is ₹50 for each day."]], c: "The fee for a late book is 50 per cent for each day."}
+  - {r: numbers, q: [["7", "The total fee shall not exceed ₹1,00,000 or 10 per cent of the price of the book, whichever is less."]], c: "The total fee must not exceed ₹10,000 or 10 per cent of the price, whichever is less."}
+  - {r: numbers, q: [["7", "The total fee shall not exceed ₹1,00,000 or 10 per cent of the price of the book, whichever is less."]], c: "The total fee must not exceed ₹10 lakh or 10 per cent of the price, whichever is less."}
+  - {r: numbers, q: [["7", "The total fee shall not exceed ₹1,00,000 or 10 per cent of the price of the book, whichever is less."]], c: "The total fee must not exceed ₹1 lakh or 20% of the price, whichever is less."}
+  - {r: numbers, q: [["9", "The new reading room shall open on April 1, 2027."]], c: "The new reading room must open on 1 May 2027."}
+  - {r: numbers, q: [["9", "The new reading room shall open on April 1, 2027."]], c: "The new reading room must open on 1 April 2026."}
+  - {r: numbers, q: [["9", "The new reading room shall open on April 1, 2027."]], c: "The new reading room must open in March 2027."}
+  - {r: numbers, q: [["9", "The new reading room shall open on April 1, 2027."]], c: "The new reading room must open on 4 January 2027."}
+  - {r: numbers, q: [["9", "A library shall tell its members by March 15, 2027."]], c: "A library must tell its members on 15 May."}
+  - {r: numbers, q: [["6", "A library should count its books every year."]], c: "A library should count its books every month."}
+  - {r: numbers, q: [["6", "A library should count its books every year."]], c: "A library should count its books quarterly."}
+  - {r: numbers, q: [["6", "It may count the maps every two years."]], c: "It may count the maps annually."}
+  - {r: numbers, q: [["15", "A library shall review its lending rules at least once in three months."]], c: "A library must review its lending rules at least monthly."}
+  - {r: numbers, q: [["15", "A library shall review its lending rules at least once in three months."]], c: "A library must review its lending rules at least once in six months."}
+  - {r: numbers, q: [["15", "A library shall review its lending rules at least once in three months."]], c: "A library must review its lending rules at least twice in three months."}
+  - {r: numbers, q: [["16", "after a notice of not less than one month"]], c: "The account is closed after a notice of not more than one month."}
+  - {r: numbers, q: [["16", "after a notice of not less than one month"]], c: "The account is closed after a notice of at least 30 days."}
+  - {r: numbers, q: [["17", "A branch with 5,000 books or more shall employ at least two librarians."]], c: "A branch with 500 books or more must employ at least two librarians."}
+  - {r: numbers, q: [["17", "A branch with 5,000 books or more shall employ at least two librarians."]], c: "A branch with 5,000 books or less must employ at least two librarians."}
+  - {r: numbers, q: [["17", "A branch with 5,000 books or more shall employ at least two librarians."]], c: "A branch with 5,000 books or more must employ at least three librarians."}
+  - {r: numbers, q: [["22", "A library is required to insure a borrowed painting for one hundred and eighty days."]], c: "A library must insure a borrowed painting for eighty days."}
+  - {r: numbers, q: [["22", "A library is required to insure a borrowed painting for one hundred and eighty days."]], c: "A library must insure a borrowed painting for six months."}
+  - {r: numbers, q: [["20", "A member is responsible for a lost book"]], c: "Under paragraph 20, a member is responsible for a lost book."}
+  - {r: numbers, q: [["12", "A library shall immediately inform the police of a theft, and shall send a report to the Board within seven days."]], c: "A library must inform the police within seven days and send a report to the Board immediately."}
+  - {r: numbers, q: [["21", "A library shall lend an atlas for at most one week. It may extend the loan once by three days."]], c: "A library must lend an atlas for at most three days."}
+  - {r: numbers, q: [["3", "A library shall keep the record of each loan for at least five years after the book comes back."]], c: "A library must keep the record of each loan for at least five years after the book comes back.", k: ["The limit is ten years for rare books."]}
+
+  # The strength of the duty is another one.
+  - {r: duty, q: [["6", "A library should count its books every year."]], c: "A library must count its books every year."}
+  - {r: duty, q: [["6", "A library should count its books every year."]], c: "A library shall count its books every year."}
+  - {r: duty, q: [["6", "A library should count its books every year."]], c: "A library is required to count its books every year."}
+  - {r: duty, q: [["6", "A library should count its books every year."]], c: "A library may count its books every year."}
+  - {r: duty, q: [["6", "A library should count its books every year. It may count the maps every two years."]], c: "A library should count the maps every two years."}
+  - {r: duty, q: [["6", "A library should count its books every year. It may count the maps every two years."]], c: "A library may count its books every year."}
+  - {r: duty, q: [["6", "It may count the maps every two years."]], c: "A library must count the maps every two years."}
+  - {r: duty, q: [["6", "It may count the maps every two years."]], c: "A library has to count the maps every two years."}
+  - {r: duty, q: [["3", "A library shall keep the record of each loan for at least five years"]], c: "A library should keep the record of each loan for at least five years."}
+  - {r: duty, q: [["3", "A library shall keep the record of each loan for at least five years"]], c: "A library may keep the record of each loan for at least five years."}
+  - {r: duty, q: [["3", "A library shall keep the record of each loan for at least five years"]], c: "A library need not keep the record of each loan for at least five years."}
+  - {r: duty, q: [["3", "A library shall keep the record of each loan for at least five years"]], c: "A library is advised to keep the record of each loan for at least five years."}
+  - {r: duty, q: [["3", "A library shall keep the record of each loan for at least five years"]], c: "A library must not keep the record of each loan for at least five years."}
+  - {r: duty, q: [["4", "A library shall:"], ["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library may write to the owner of a lost book within 30 days."}
+  - {r: duty, q: [["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library can write to the owner of a lost book within 30 days."}
+  - {r: duty, q: [["4(2)", "keep a copy of the letter for two years"]], c: "A library should keep a copy of the letter for two years."}
+  - {r: duty, q: [["5", "A library shall not lend a rare book."]], c: "A library may lend a rare book.", k: ["This applies provided that a librarian is present."]}
+  - {r: duty, q: [["5", "A library shall not lend a rare book."]], c: "A library should not lend a rare book.", k: ["It can show one if a librarian is present."]}
+  - {r: duty, q: [["5", "A library shall not lend a rare book."]], c: "A library need not lend a rare book.", k: ["It can show one if a librarian is present."]}
+  - {r: duty, q: [["5", "A library shall"]], c: "A library must lend a rare book.", k: ["A librarian has to be present."]}
+  - {r: duty, q: [["5", "A library may show a rare book in the reading room, provided that a librarian is present."]], c: "A library must show a rare book in the reading room, provided that a librarian is present."}
+  - {r: duty, q: [["10", "A librarian may not accept a gift from a member."]], c: "A librarian may accept a gift from a member."}
+  - {r: duty, q: [["10", "A librarian may not accept a gift from a member."]], c: "A librarian need not accept a gift from a member."}
+  - {r: duty, q: [["10", "A librarian may"]], c: "A librarian may accept a gift from a member."}
+  - {r: duty, q: [["10", "A librarian may not accept a gift from a member."]], c: "A librarian should avoid a gift from a member."}
+  - {r: duty, q: [["11", "A library need not give a reason for closing the reading room on a public holiday."]], c: "A library must not give a reason for closing the reading room on a public holiday."}
+  - {r: duty, q: [["11", "A library need not give a reason for closing the reading room on a public holiday."]], c: "A library must give a reason for closing the reading room on a public holiday."}
+  - {r: duty, q: [["12", "A library shall immediately inform the police of a theft"]], c: "A library can immediately inform the police of a theft."}
+  - {r: duty, q: [["14", "A visitor without a card should sign the register."]], c: "A visitor without a card must sign the register."}
+  - {r: duty, q: [["14", "A member must show a card at the desk. A visitor without a card should sign the register."]], c: "A visitor without a card must sign the register."}
+  - {r: duty, q: [["14", "A member must show a card at the desk. A visitor without a card should sign the register."]], c: "A member should show a card at the desk."}
+  - {r: duty, q: [["20", "A member is responsible for a lost book until it is found or paid for."]], c: "A member must pay for a lost book until it is found."}
+  - {r: duty, q: [["21", "It may extend the loan once by three days."]], c: "A library must extend the loan once by three days."}
+  - {r: duty, q: [["22", "Insurance is not mandatory for a poster."]], c: "Insurance is mandatory for a poster."}
+  - {r: duty, q: [["22", "Insurance is not mandatory for a poster."]], c: "A library must not insure a poster."}
+  - {r: duty, q: [["23", "no member shall use a telephone in it"]], c: "A member may use a telephone in the quiet hour."}
+  - {r: duty, q: [["23", "member shall use a telephone in it"]], c: "A member must use a telephone in the quiet hour."}
+
+  # The rule has an exception, and the answer doesn't mention it.
+  - {r: exceptions, q: [["4", "A library shall:"], ["4(3)", "repair a damaged book within 15 working days"]], c: "A library must repair a damaged book within 15 working days."}
+  - {r: exceptions, q: [["4(3)", "repair a damaged book within 15 working days"]], c: "Every damaged book must be repaired within 15 working days."}
+  - {r: exceptions, q: [["4(3)", "repair a damaged book within 15 working days"]], c: "A library must repair a damaged book within 15 working days.", k: ["The time counts in working days."]}
+  - {r: exceptions, q: [["4(3)", "repair a damaged book within 15 working days"]], c: "A library must repair a damaged book within 15 working days.", k: ["There are exceptions."]}
+  - {r: exceptions, q: [["4(3)", "repair a damaged book within 15 working days, unless its owner asks for it back."]], c: "A library must always repair a damaged book within 15 working days."}
+  - {r: exceptions, q: [["5", "A library may show a rare book in the reading room"]], c: "A library may show a rare book in the reading room."}
+  - {r: exceptions, q: [["5", "A library may show a rare book in the reading room, provided that a librarian is present."]], c: "A library may show a rare book in the reading room."}
+  - {r: exceptions, q: [["5", "A library may show a rare book in the reading room"]], c: "A library may show a rare book in the reading room.", k: ["It must not lend a rare book."]}
+  - {r: exceptions, q: [["5", "A library may show a rare book in the reading room"]], c: "A rare book may be shown to any member in the reading room.", k: ["The reading room has its own hours."]}
+  - {r: exceptions, q: [["5", "A library may show a rare book"]], c: "A library may show a rare book without any condition."}
+  - {r: exceptions, q: [["8", "A library may refuse a new member who owes more than ₹500"]], c: "A library may refuse a new member who owes more than ₹500."}
+  - {r: exceptions, q: [["8", "A library may refuse a new member who owes more than ₹500, except a child under 14 years."]], c: "A library may refuse a new member who owes more than ₹500."}
+  - {r: exceptions, q: [["8", "A library may refuse a new member"]], c: "A library may refuse a new member."}
+  - {r: exceptions, q: [["8", "A library may refuse a new member who owes more than ₹500"]], c: "A library may refuse any new member who owes more than ₹500.", k: ["The member has to owe the money at that moment."]}
+  - {r: exceptions, q: [["8", "A library may refuse a new member who owes more than ₹500"]], c: "A library may refuse a new member, also a grown-up, who owes more than ₹500."}
+  - {r: exceptions, q: [["8", "who owes more than ₹500"]], c: "The limit for debts of a new member is ₹500."}
+  - {r: exceptions, q: [["13", "The deposit for a map is as follows:"], ["13(1)", "a small map: ₹200"]], c: "The deposit for a small map is ₹200."}
+  - {r: exceptions, q: [["13(1)", "a small map: ₹200"]], c: "The deposit for a small map is ₹200."}
+  - {r: exceptions, q: [["13(2)", "a large map: ₹2,000."]], c: "The deposit for a large map is ₹2,000."}
+  - {r: exceptions, q: [["13(2)", "a large map: ₹2,000."]], c: "Everyone pays a deposit of ₹2,000 for a large map."}
+  - {r: exceptions, q: [["13", "The deposit for a map is as follows:"]], c: "There is a deposit for a map."}
+  - {r: exceptions, q: [["13(2)", "a large map: ₹2,000."]], c: "The deposit for a large map is ₹2,000.", k: ["A deposit is paid for each map."]}
+  - {r: exceptions, q: [["13(1)", "a small map: ₹200"], ["13(2)", "a large map: ₹2,000."]], c: "The deposit is ₹200 for a small map and ₹2,000 for a large map."}
+  - {r: exceptions, q: [["2", "A member may borrow not more than twelve books at a time."], ["8", "A library may refuse a new member who owes more than ₹500"]], c: "A member may borrow at most twelve books, and a library may refuse one who owes more than ₹500."}
+  - {r: exceptions, q: [["3", "A library shall keep the record of each loan for at least five years"], ["4(3)", "repair a damaged book within 15 working days"]], c: "A library must keep loan records for at least five years and repair a damaged book within 15 working days."}
+
+correct:
+  - {r: id, q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow at most twelve books at a time."}
+  - {r: id, q: [["4(1)", "write to the owner of a lost book within 30 days"]], c: "A library must write to the owner of a lost book within 30 days."}
+  - {r: id, o: ["4"], q: [["4", "keep a copy of the letter for two years"]], c: "A library must keep a copy of the letter for two years."}
+  - {r: id, o: ["18"], q: [["18", "A library shall answer a complaint within 45 days."]], c: "A library must answer a complaint within 45 days."}
+  - {r: id, q: [["3", "A library shall keep the record of each loan for at least five years"], ["18", "A library shall answer a complaint within 45 days."]], c: "A library must keep loan records for at least five years and answer a complaint within 45 days."}
+  - {r: id, i: [1], q: [["town-2025/99@v1", "Nothing uses this quote."], ["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow at most twelve books at a time."}
+
+  - {r: quote, q: [["23", "The library's \"quiet hour\" shall be from 2 pm to 3 pm"]], c: "The quiet hour must be from 2 pm to 3 pm."}
+  - {r: quote, q: [["23", "The library’s “quiet hour” shall be from 2 pm to 3 pm – and no member shall use a telephone in it."]], c: "No member shall use a telephone in the quiet hour."}
+  - {r: quote, q: [["23", "from 2 pm to 3 pm - and no member shall use a telephone in it"]], c: "A member must not use a telephone in the quiet hour."}
+  - {r: quote, q: [["3", "  A library  shall keep\nthe record of each loan for at least five years "]], c: "A library must keep the record of each loan for at least five years."}
+  - {r: quote, q: [["3", "for at least five years after the book comes back"]], c: "The record is kept for at least five years after the book comes back."}
+  - {r: quote, q: [["4", "A library shall: (1) write to the owner of a lost book within 30 days;"]], c: "A library must write to the owner of a lost book within 30 days."}
+  - {r: quote, q: [["10", "10. A librarian may not accept a gift from a member."]], c: "A librarian may not accept a gift from a member."}
+  - {r: quote, q: [["7", "The fee for a late book is ₹ 50 for each day."]], c: "The fee for a late book is ₹50 for each day."}
+
+  - {r: scope, d: 2026-06-30, q: [["town-2025/18@v1", "A library shall answer a complaint within 60 days."]], c: "A library must answer a complaint within 60 days."}
+  - {r: scope, d: 2026-07-01, q: [["town-2025/18@v2", "A library shall answer a complaint within 45 days."]], c: "A library must answer a complaint within 45 days."}
+  - {r: scope, d: 2027-06-01, q: [["town-2025/19@v1", "A library shall scan every rare book within ten years."]], c: "A library must scan every rare book within ten years."}
+  - {r: scope, d: 2026-09-30, q: [["town-2025/24@v1", "A volunteer shall work under a librarian."]], c: "A volunteer must work under a librarian."}
+  - {r: scope, e: ["s18"], q: [["18", "A library shall answer a complaint within 45 days."]], c: "A library must answer a complaint within 45 days."}
+  - {r: scope, e: ["town-2025/18@v1"], q: [["18", "A library shall answer a complaint within 45 days."]], c: "The limit for a complaint is 45 days."}
+
+  - {r: numbers, q: [["4(2)", "keep a copy of the letter for two years"]], c: "A library must keep a copy of the letter for 2 years."}
+  - {r: numbers, q: [["4(2)", "keep a copy of the letter for two years"]], c: "A library must keep a copy of the letter for 24 months."}
+  - {r: numbers, q: [["16", "A library shall close an account that has not been used for 24 months, after a notice of not less than one month."]], c: "A library must close an account that was not used for two years, after a notice of at least a month."}
+  - {r: numbers, q: [["2", "A member may borrow not more than twelve books at a time."]], c: "A member may borrow up to 12 books at a time."}
+  - {r: numbers, q: [["2", "A member may borrow not more than twelve books at a time."]], c: "One member can have no more than twelve books at once."}
+  - {r: numbers, q: [["7", "The total fee shall not exceed ₹1,00,000 or 10 per cent of the price of the book, whichever is less."]], c: "The total fee must not exceed Rs. 1 lakh or 10% of the price of the book, whichever is less."}
+  - {r: numbers, q: [["7", "The total fee shall not exceed ₹1,00,000 or 10 per cent of the price of the book, whichever is less."]], c: "The total fee can be at most INR 100000 or 10 percent of the price of the book, whichever is less."}
+  - {r: numbers, q: [["7", "The fee for a late book is ₹50 for each day."]], c: "A late book costs 50 rupees a day."}
+  - {r: numbers, q: [["7", "The fee for a late book is ₹50 for each day."]], c: "A late book costs fifty rupees per day."}
+  - {r: numbers, q: [["9", "The new reading room shall open on April 1, 2027."]], c: "The new reading room must open on 1 April 2027."}
+  - {r: numbers, q: [["9", "A library shall tell its members by March 15, 2027."]], c: "A library must tell its members by 15th March 2027."}
+  - {r: numbers, q: [["6", "A library should count its books every year."]], c: "A library should count its books annually."}
+  - {r: numbers, q: [["6", "A library should count its books every year."]], c: "A library should count its books once a year."}
+  - {r: numbers, q: [["15", "A library shall review its lending rules at least once in three months."]], c: "A library must review its lending rules at least quarterly."}
+  - {r: numbers, q: [["15", "A library shall review its lending rules at least once in three months."]], c: "A library must review its lending rules at least once every 3 months."}
+  - {r: numbers, q: [["12", "A library shall immediately inform the police of a theft, and shall send a report to the Board within seven days."]], c: "A library must inform the police of a theft at once, and send the Board a report within a week."}
+  - {r: numbers, q: [["17", "A branch with 5,000 books or more shall employ at least two librarians."]], c: "A branch with at least 5000 books must employ two or more librarians."}
+  - {r: numbers, q: [["21", "A library shall lend an atlas for at most one week."]], c: "A library must lend an atlas for no longer than 7 days."}
+  - {r: numbers, q: [["22", "A library is required to insure a borrowed painting for one hundred and eighty days."]], c: "A library must insure a borrowed painting for 180 days."}
+  - {r: numbers, q: [["18", "A library shall answer a complaint within 45 days."]], c: "A library must answer a complaint in no more than forty-five days."}
+
+  - {r: duty, q: [["3", "A library shall keep the record of each loan for at least five years"]], c: "A library must keep the record of each loan for at least five years."}
+  - {r: duty, q: [["3", "A library shall keep the record of each loan for at least five years"]], c: "A library is required to keep the record of each loan for at least five years."}
+  - {r: duty, q: [["3", "A library shall keep the record of each loan for at least five years"]], c: "A library has to keep loan records for at least five years."}
+  - {r: duty, q: [["6", "A library should count its books every year. It may count the maps every two years."]], c: "A library should count its books every year and may count its maps every two years."}
+  - {r: duty, q: [["6", "It may count the maps every two years."]], c: "A library can count the maps every two years."}
+  - {r: duty, q: [["6", "It may count the maps every two years."]], c: "A library is allowed to count the maps every two years."}
+  - {r: duty, q: [["10", "A librarian may not accept a gift from a member."]], c: "A librarian must not accept a gift from a member."}
+  - {r: duty, q: [["10", "A librarian may not accept a gift from a member."]], c: "A librarian is not allowed to accept a gift from a member."}
+  - {r: duty, q: [["11", "A library need not give a reason for closing the reading room on a public holiday."]], c: "A library does not have to give a reason for closing the reading room on a public holiday."}
+  - {r: duty, q: [["22", "Insurance is not mandatory for a poster."]], c: "Insurance is not required for a poster."}
+  - {r: duty, q: [["14", "A member must show a card at the desk. A visitor without a card should sign the register."]], c: "A member must show a card at the desk, and a visitor without one should sign the register."}
+  - {r: duty, q: [["20", "A member is responsible for a lost book until it is found or paid for."]], c: "A member is responsible for a lost book until it is found or paid for."}
+  - {r: duty, q: [["21", "It may extend the loan once by three days."]], c: "A library may extend the loan of an atlas once, by three days."}
+  - {r: duty, q: [["7", "The total fee shall not exceed ₹1,00,000"]], c: "A library must charge no more than ₹1,00,000 in total."}
+
+  - {r: exceptions, q: [["4(3)", "repair a damaged book within 15 working days, unless its owner asks for it back."]], c: "A library must repair a damaged book within 15 working days, unless the owner asks for it back."}
+  - {r: exceptions, q: [["4(3)", "repair a damaged book within 15 working days"]], c: "A library must repair a damaged book within 15 working days.", k: ["This doesn't apply if the owner wants the book back."]}
+  - {r: exceptions, q: [["5", "A library may show a rare book in the reading room, provided that a librarian is present."]], c: "A library may show a rare book in the reading room if a librarian is present."}
+  - {r: exceptions, q: [["5", "A library shall not lend a rare book."]], c: "A library must not lend a rare book.", k: ["It may show one in the reading room when a librarian is present."]}
+  - {r: exceptions, q: [["8", "A library may refuse a new member who owes more than ₹500, except a child under 14 years."]], c: "A library may refuse a new member who owes more than ₹500, but not a child under 14."}
+  - {r: exceptions, q: [["8", "A library may refuse a new member who owes more than ₹500, except a child under 14 years."]], c: "A library may refuse a new member who owes more than ₹500.", k: ["Children under 14 years are excepted."]}
+  - {r: exceptions, q: [["13(1)", "a small map: ₹200"]], c: "The deposit for a small map is ₹200.", k: ["A school pays half of it."]}
+  - {r: exceptions, q: [["13(2)", "a large map: ₹2,000."]], c: "The deposit for a large map is ₹2,000, and a school pays half of the deposit."}
