@@ -18,6 +18,8 @@ from secrets import token_hex
 from tempfile import TemporaryDirectory
 
 from sqlalchemy import URL, Connection, create_engine, text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.pool import NullPool
 
 # The version planned for Neon, and the one CI uses. The package ships each version in its own
 # folder, and keeps 16 in one without a number.
@@ -25,6 +27,8 @@ POSTGRES_MAJOR = 18
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 DATA_ROOT = REPOSITORY / ".cache" / "postgres"
+PGVECTOR = REPOSITORY / ".cache" / "pgvector"
+"""Where `make pgvector` puts the one that it builds for this computer."""
 
 
 def _programs() -> Path:
@@ -38,9 +42,14 @@ def _programs() -> Path:
     return programs
 
 
-def _run(program: str, *arguments: str) -> None:
+def program(name: str) -> str:
+    """Return the path of one of the package's Postgres programs."""
+    return str(_programs() / name)
+
+
+def _run(name: str, *arguments: str) -> None:
     result = subprocess.run(  # noqa: S603 - fixed programs and arguments
-        [str(_programs() / program), *arguments],
+        [program(name), *arguments],
         check=False,
         stdin=subprocess.DEVNULL,
         # A file and not a pipe: the server inherits it, so reading a pipe would never end.
@@ -49,7 +58,7 @@ def _run(program: str, *arguments: str) -> None:
         timeout=60,
     )
     if result.returncode != 0:
-        raise RuntimeError(f"{program} failed with exit code {result.returncode}")
+        raise RuntimeError(f"{name} failed with exit code {result.returncode}")
 
 
 def _create(data: Path, *more: str) -> None:
@@ -64,11 +73,21 @@ def _create(data: Path, *more: str) -> None:
     )
 
 
+def _own_pgvector() -> str:
+    """Look for pgvector in our own folder first, if it was built."""
+    if not (PGVECTOR / "vector.so").exists():
+        return ""
+    return (
+        f"-c extension_control_path='{PGVECTOR}:$system'"
+        f" -c dynamic_library_path='{PGVECTOR}:$libdir'"
+    )
+
+
 @contextmanager
 def _running(folder: Path, more: str, stop: str) -> Iterator[URL]:
     """Run the server whose files are in ``folder``, and yield its superuser URL."""
     data, log = folder / "data", folder / "log"
-    options = f"-c listen_addresses='' {more} -k '{folder}'"
+    options = f"-c listen_addresses='' {more} {_own_pgvector()} -k '{folder}'"
     try:
         try:
             _run("pg_ctl", "start", "-w", "-D", str(data), "-l", str(log), "-o", options)
@@ -150,6 +169,7 @@ def new_database(server: URL) -> Iterator[DatabaseUrls]:
         with engine.connect() as connection:
             _create_database(connection, name)
         try:
+            _add_pgvector(server.set(database=name))
             yield _database_urls(server, name)
         finally:
             with engine.connect() as connection:
@@ -165,7 +185,30 @@ def kept_database(server: URL) -> DatabaseUrls:
         if not connection.scalar(text("SELECT 1 FROM pg_database WHERE datname = 'niyam'")):
             _create_database(connection, "niyam")
     engine.dispose()
+    _add_pgvector(server.set(database="niyam"))
     return _database_urls(server, "niyam")
+
+
+def check_pgvector(server: URL) -> None:
+    """Compare two vectors once. A pgvector for another processor stops the server here."""
+    _add_pgvector(server)
+    engine = create_engine(server, poolclass=NullPool)
+    sixteen = f"CAST('{[1] * 16}' AS halfvec)"
+    try:
+        with engine.connect() as connection:
+            connection.execute(text(f"SELECT {sixteen} <=> {sixteen}"))
+    except OperationalError:
+        raise RuntimeError(
+            "the pgvector of this Postgres doesn't run on this processor. Use make pgvector"
+        ) from None
+
+
+def _add_pgvector(database: URL) -> None:
+    """Add the extension as the superuser. On Neon, the owner's role may do it by itself."""
+    engine = create_engine(database, isolation_level="AUTOCOMMIT")
+    with engine.connect() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    engine.dispose()
 
 
 def allow_api_login(server: URL) -> None:
