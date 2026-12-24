@@ -34,7 +34,7 @@ RUN := $(UV) run --locked --all-packages
 	production-database cloudflare-login cloudflare-logout deploy-edge smoke \
 	rbi-access fetch ingest originals parse \
 	release-build release-review release-approve release-publish release-rollback release-status \
-	show check-dates try-workers-ai kaggle-notebook
+	show check-dates check-questions review-questions export-questions try-workers-ai kaggle-notebook
 
 setup: setup-python setup-web ## Install the locked dependencies into .venv and node_modules
 
@@ -162,6 +162,18 @@ show: ## Show one paragraph on a day: ID="cb-kyc-2025/42(1)" DATE=2026-12-24
 
 check-dates: ## Show how the asset classification rules switch on 1 April 2027, with a fake clock
 	@$(RELEASES) check-dates
+
+# The drafts and your decisions are in data/questions/, which git ignores.
+QUESTIONS := $(RUN) python -m niyam_evals.question_commands
+
+check-questions: ## Compare the test questions with the corpus, and count them
+	@$(QUESTIONS) check
+
+review-questions: ## For the builder only: approve, reject or correct one question at a time
+	@$(QUESTIONS) review
+
+export-questions: ## Write the approved questions to evals/v0.1/, with the hash of the test labels
+	@$(QUESTIONS) export
 
 # This one asks for a Cloudflare account ID and token, and needs your own terminal.
 try-workers-ai: ## Check that the Workers AI calls work: one call for each case, not a benchmark
