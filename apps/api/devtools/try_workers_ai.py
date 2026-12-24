@@ -10,7 +10,6 @@ where the schema goes in ``response_format``, and don't list these models under 
 result records what really happens.
 """
 
-import http.client
 import json
 import math
 import re
@@ -24,17 +23,16 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from certificates import trusted_certificates
+from cloudflare_account import ask_account, open_connection
 from niyam_core.clock import Clock, SystemClock
 from private_errors import PrivateErrors, SafeError
-from private_input import ask_hidden, require_terminal
+from private_input import require_terminal
 from secrets_file import REPOSITORY
 from workers_ai import (
-    HOST,
     NEURON_LIMIT,
     NO_SUCH_MODEL,
     PRICES,
     PRICES_FROM,
-    TIMEOUT_SECONDS,
     CallsStoppedError,
     Outcome,
     WorkersAi,
@@ -385,20 +383,6 @@ def try_everything(service: WorkersAi, clock: Clock) -> dict[str, object]:
     }
 
 
-def _ask() -> tuple[str, str]:
-    account = ask_hidden("Cloudflare account ID (stays hidden): ")
-    if not re.fullmatch(r"[0-9a-f]{32}", account):
-        raise SafeError("An account ID has 32 characters, 0 to 9 and a to f.")
-    token = ask_hidden("Workers AI token (stays hidden): ")
-    if not re.fullmatch(r"[A-Za-z0-9_-]{20,200}", token):
-        raise SafeError("That doesn't look like an API token.")
-    return account, token
-
-
-def _connect(context: ssl.SSLContext) -> http.client.HTTPConnection:
-    return http.client.HTTPSConnection(HOST, timeout=TIMEOUT_SECONDS, context=context)
-
-
 def _write(file: Path, results: Mapping[str, object], secrets: Sequence[str]) -> None:
     text = json.dumps(results, indent=2) + "\n"
     if any(secret in text for secret in secrets):
@@ -412,8 +396,8 @@ def main() -> int:
     with PrivateErrors():
         require_terminal()
         context = ssl.create_default_context(cafile=trusted_certificates())
-        account, token = _ask()
-        service = WorkersAi(account, token, partial(_connect, context))
+        account, token = ask_account()
+        service = WorkersAi(account, token, partial(open_connection, context))
         results = try_everything(service, SystemClock())
         _write(RESULTS_FILE, results, [account, token])
     print(f"\nAbout {service.neurons:.0f} neurons at most. The measurements are in")

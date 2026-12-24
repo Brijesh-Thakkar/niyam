@@ -14,6 +14,7 @@ HOST = "api.cloudflare.com"
 TIMEOUT_SECONDS = 120
 MAX_REPLY_BYTES = 4 * 1024 * 1024
 NEURON_LIMIT = 1_000
+FREE_NEURONS_A_DAY = 10_000
 
 # Neurons for a million input tokens and a million output tokens, on 23 December 2026.
 PRICES_FROM = "https://developers.cloudflare.com/workers-ai/platform/pricing/"
@@ -70,6 +71,12 @@ def neurons(model: str, tokens_in: float, tokens_out: float) -> float:
     return (tokens_in * price_in + tokens_out * price_out) / 1_000_000
 
 
+def worst_case(model: str, body: Mapping[str, object], max_tokens_out: int = 0) -> float:
+    """Estimate the most neurons that one call can use, before it is made."""
+    # English has about four characters to a token, so this is a little too high.
+    return neurons(model, len(json.dumps(body).encode()) // 3, max_tokens_out)
+
+
 class WorkersAi:
     """One account and token, and the neurons used so far."""
 
@@ -86,9 +93,7 @@ class WorkersAi:
     def run(self, model: str, body: Mapping[str, object], max_tokens_out: int = 0) -> Outcome:
         """Call a model once, with no retry. Raise if the worst case could pass the limit."""
         content = json.dumps(body).encode()
-        # English has about four characters to a token, so this is a little too high.
-        guess_in = len(content) // 3
-        worst = neurons(model, guess_in, max_tokens_out)
+        worst = worst_case(model, body, max_tokens_out)
         if self.neurons + worst > self._limit:
             raise CallsStoppedError(f"the next call could pass {self._limit:,.0f} neurons")
 
@@ -124,7 +129,7 @@ class WorkersAi:
                 headers={
                     "Authorization": f"Bearer {self._token}",
                     "Content-Type": "application/json",
-                    "User-Agent": "niyam-try-workers-ai",
+                    "User-Agent": "niyam",
                 },
             )
             response = connection.getresponse()
