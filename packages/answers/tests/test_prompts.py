@@ -5,7 +5,7 @@ from niyam_answers.prompts import PROMPTS, WRITER
 
 HASHES = {
     "checker-v1": "674e7ab50db558b45c929a82422176d0a074746b856e8e2a57a96e655a251bd4",
-    "writer-retry-v1": "54a8ddb37235f79fe0fa5152ee38ed5cc0e28ed8923e4e29cde09d6dfba4758e",
+    "writer-retry-v1": "238612bb779d893eacc72930d3e327218654137ae4b19c66953a6e9c4e32e346",
     "writer-v1": "16cce1d38bfb90da14c746e2028b567f66ac9d31cb495415fc07993c5f18a636",
 }
 
