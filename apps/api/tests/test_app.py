@@ -140,6 +140,17 @@ def test_readyz_answers_when_the_database_does(app: FastAPI) -> None:
     assert (response.status, response.json()) == (200, {"status": "ok"})
 
 
+def test_readyz_refuses_a_release_of_another_model(
+    app: FastAPI, running: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(running, "live_release_model", lambda: ("2027.01", "another"))
+
+    response = send(app, READY)
+
+    assert response.status == 503
+    assert "another" not in str(response.json())
+
+
 @pytest.mark.parametrize("parts", [READY, META], ids=["readyz", "meta"])
 def test_signed_routes_report_a_stopped_database(
     app_without_database: FastAPI, parts: RequestParts

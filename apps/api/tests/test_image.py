@@ -59,6 +59,7 @@ def test_the_build_receives_only_the_files_it_needs() -> None:
         "packages/core/src",
         "packages/corpus/pyproject.toml",
         "packages/evals/pyproject.toml",
+        "packages/retrieval/pyproject.toml",
         "packages/training/pyproject.toml",
     ]
     # Rules after these could only remove files again.

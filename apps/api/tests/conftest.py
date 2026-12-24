@@ -1,5 +1,6 @@
 """Shared fixtures. Database tests use real Postgres, never SQLite or mocks."""
 
+import logging
 import os
 from collections.abc import Iterator
 
@@ -34,3 +35,14 @@ def database(empty_database: DatabaseUrls) -> DatabaseUrls:
     upgrade(empty_database.owner)
     allow_api_login(empty_database.superuser)
     return empty_database
+
+
+@pytest.fixture
+def restore_logging() -> Iterator[None]:
+    """Undo what ``main`` does to the logging setup."""
+    root = logging.getLogger()
+    handlers, level = root.handlers[:], root.level
+    root.handlers.clear()
+    yield
+    root.handlers[:] = handlers
+    root.setLevel(level)

@@ -16,6 +16,7 @@ from sqlalchemy import Connection, Engine, RowMapping, text
 from niyam_core.canonical import sha256_of
 from niyam_core.clock import Clock, today_ist
 from niyam_corpus.dates import Dates
+from niyam_corpus.pieces import store_index, stored_manifest
 from niyam_corpus.release import (
     Content,
     ReleaseError,
@@ -334,6 +335,8 @@ def _store(connection: Connection, name: str, content: Content) -> None:
     connection.execute(
         text("INSERT INTO release_items VALUES (:release, :paragraph, :version)"), items
     )
+    if content.index:
+        store_index(connection, name, content.index, known)
     connection.execute(
         text(
             "UPDATE releases SET manifest = CAST(:manifest AS jsonb), manifest_sha256 = :sha,"
@@ -411,3 +414,5 @@ def _verify(connection: Connection, name: str) -> None:
         stored.setdefault(version.paragraph_id, set()).add(content_sha256(version))
     if stored != {key: set(hashes) for key, hashes in row.manifest["paragraphs"].items()}:
         raise ReleaseError(f"{name} doesn't match its manifest")
+    if stored_manifest(connection, name) != row.manifest.get("search"):
+        raise ReleaseError(f"the search data of {name} doesn't match its manifest")

@@ -22,6 +22,27 @@ Build **v0.1** first.
 
 **Nothing in the ten non-negotiables changes.** So the 40 questions and the code that scores them come before the answering pipeline (number 7), and a person approves the corpus before it is public (number 5).
 
+## The 40 questions never score a Claude model
+
+Recorded on 24 December 2026. `claude-opus-5-6` suggested the 40 questions, and the builder approves them. That model is L2 in the PRD, one of the models to be tested, and EVL-02 doesn't allow a tested model to suggest questions. So:
+
+- The 40 questions never score a Claude model: not L1, not L2, and not a system that uses one.
+- They may choose the embedding model, find mistakes in search, and check answers from the other models.
+- The full evaluation needs new questions, which no tested model has suggested.
+
+## Search in v0.1
+
+Recorded on 24 December 2026, before any search was measured.
+
+- **The rule for choosing the embedding model (RET-03).** `make eval-search` counts, for `bge-m3` and `qwen3-embedding-0.6b`, the approved development questions whose right paragraph is among the first 8 of R4. The model with the most wins. If they are equal, `bge-m3` wins. We choose once, and nothing else in the results can change the choice.
+- **The BM25 index is built in memory from the pieces of the release, when search starts.** The PRD plans an index file in the release. For about 3,000 pieces the index takes a moment to build, and the same pieces always give the same index. So the hashes of the pieces cover it, and there is no file that could differ from them.
+- **Vector search compares the question with every allowed piece.** There is no approximate index. It would save little at this size, and with a filter it can miss pieces.
+- **One filter runs before every path (RET-05).** It returns the parts in force, and each path refuses to run without that result.
+- **If Workers AI fails, search fails.** It never returns the result of BM25 alone, because nobody would see that it is worse.
+- **A piece stays under 350 tokens by our own count.** The reranker's tokenizer can't be downloaded here, so `niyam_retrieval.tokens` counts too many on purpose: a token for every 3 letters, and one for every digit, sign and capital of an abbreviation. A build fails if a piece is over the limit. The reranker cuts at 512, so about 160 tokens are left for the question and for mistakes in the count.
+- **A piece belongs to one version of one paragraph.** A part with other dates than the paragraph around it gets its own pieces.
+- **The baselines without filters exist only in `packages/evals`.** The API doesn't depend on that package.
+
 ## Alternatives rejected
 
 - **The phases in the PRD's order.** Nothing could answer a question for about 10 weeks.

@@ -1,4 +1,4 @@
-"""Tests for migration 0002: the API may only read the rules, and finished ones never change."""
+"""Tests for migrations 0002 and 0003: the API only reads, and a finished release never changes."""
 
 import pytest
 from sqlalchemy import Connection, create_engine, text
@@ -15,6 +15,10 @@ TABLES = (
     "releases",
     "release_items",
     "live_release",
+    "pieces",
+    "vectors",
+    "release_pieces",
+    "release_links",
 )
 SHA = "a" * 64
 RELEASE = (

@@ -16,6 +16,10 @@ INSERT_NONCE = text(
     "INSERT INTO request_nonces (nonce, expires_at) VALUES (:nonce, :expires_at)"
     " ON CONFLICT DO NOTHING"
 )
+LIVE_RELEASE_MODEL = text(
+    "SELECT release_id, manifest #>> '{search,model}' AS model"
+    " FROM live_release JOIN releases USING (release_id)"
+)
 DELETE_EXPIRED_NONCES = text("DELETE FROM request_nonces WHERE expires_at < :now")
 
 
@@ -91,6 +95,14 @@ class Database:
         """Raise ``DatabaseUnavailableError`` unless the database answers."""
         with self.transaction() as connection:
             connection.execute(text("SELECT 1"))
+
+    def live_release_model(self) -> tuple[str, str | None] | None:
+        """Return the live release and its embedding model. Nothing if no release is live."""
+        with self.transaction() as connection:
+            if connection.scalar(text("SELECT to_regclass('public.live_release')")) is None:
+                return None
+            row = connection.execute(LIVE_RELEASE_MODEL).one_or_none()
+        return (row.release_id, row.model) if row else None
 
     def use_nonce(self, nonce: str, *, expires_at: datetime, now: datetime) -> bool:
         """Store a nonce. Return False if it was already used.

@@ -82,6 +82,7 @@ make release-build  # make a candidate release in the local Postgres, in data/po
 make release-review release-publish release-rollback release-status  # RELEASE=name if there are several
 make show ID="cb-kyc-2025/42(1)" DATE=2026-12-24  # one paragraph with its status, dates and basis
 make check-dates    # show the switch of 1 April 2027 on a fake clock, in a temporary database
+make pgvector         # build pgvector for this processor into .cache/, if the packaged one crashes
 make check-questions  # compare the draft questions with the corpus, and count them
 make export-questions # write the approved ones to evals/v0.1/, with the hash of the test labels
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
@@ -92,6 +93,8 @@ For the builder and CI only: `make rbi-access`. For the builder only: `make fetc
 For the builder only: `make release-approve`. Only a person approves a release, so never run it on real data, and never get around it.
 
 For the builder only: `make review-questions`. Only a person approves a test question, so never write to `data/questions/reviews.json`.
+
+For the builder only: `make embed` and `make eval-search`. They need the Workers AI token. Test them with `fake_workers_ai.py`.
 
 For the builder only: `make try-workers-ai`, `production-database`, `cloudflare-login`, `cloudflare-logout`, `deploy-edge` and `smoke`. Never run them, except `deploy-edge` with `DRY_RUN=1` and a random key in a temporary file. Never read the file in `NIYAM_SECRETS_FILE`. Only CI builds the image.
 
@@ -114,6 +117,8 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - `niyam_corpus/proof.py` checks that the parser lost nothing, so it never imports the parser, and its 99.5% is never lowered (COR-13). IDs come only from printed numbers. Problems are reported, never repaired.
 - Fetch RBI pages only through `niyam_corpus.fetch.Fetcher`. Test it with the local server in `packages/corpus/devtools/` and invented pages. Never weaken its pace, its hosts or its stop at a block (COR-01, COR-04).
 - A paragraph's status is never stored: `niyam_corpus.dates.status` works it out from the dates and a day (COR-23). Dates come only from the page's own words, with their basis. Sources that disagree, or none, give an unknown date and a line in the review.
+- Every search path takes a `Scope`, and only `niyam_retrieval.corpus.in_force` makes one (RET-05). Never add a path without it. The searches without filters stay in `niyam_evals.baselines`, which no product code may import.
+- If a model call fails, search raises an error. It never returns a worse result (RET-04).
 - What a release holds never changes, and triggers in the database refuse it. A correction is a new version in a new release.
 - **`packages/training` must never read, import or load test questions** (PRD 5.4). `packages/evals/tests/test_training_is_apart.py` fails if it can. Never weaken it.
 - `evals/v0.1/split.json` never changes. Scores are counted in code, and always reported as counts (PRD 10.2). Label questions by `docs/annotation-guide.md`.

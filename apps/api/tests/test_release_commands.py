@@ -9,12 +9,16 @@ from tempfile import TemporaryDirectory
 import pytest
 
 import release_commands
+from fake_index import fill
 from invented_page import direction, marker, note, p
 from local_postgres import DATA_ROOT
 from niyam_core.clock import FixedClock
+from niyam_core.embedding import EMBEDDING_MODEL
 from niyam_corpus.originals import Originals
 from niyam_corpus.pages import PAGES, RELEASED, SWITCH
-from niyam_corpus.release import ReleaseError
+from niyam_corpus.release import ReleaseError, assemble
+from niyam_retrieval.index import prepare
+from niyam_retrieval.vectors import VectorStore
 from release_commands import main
 
 NOW = datetime(2027, 1, 5, 6, tzinfo=UTC)
@@ -38,6 +42,8 @@ def data() -> Iterator[Path]:
             _add(store, name, STARTS, "2. Books", f"(1) {marker(1)}One", "(2) Two", "(2) Three")
         _add(store, SWITCH[0], STARTS, "2. Old")
         _add(store, SWITCH[1], LATER, REPLACES)
+        prepared = prepare(assemble(store, RELEASED))
+        fill(prepared, EMBEDDING_MODEL, VectorStore(Path(folder) / "vectors"))
         yield Path(folder)
 
 
@@ -71,6 +77,9 @@ def test_a_release_from_the_first_command_to_the_last(
     assert "Other dates for 2 of its parts: cb-kyc-2025/2, cb-kyc-2025/2(1)" in review
     assert "ERRORS OF THE PARSER: 16" in review
     assert "cb-kyc-2025: the same ID more than once: cb-kyc-2025/2(2)" in review
+
+    assert f"SEARCH: 16 pieces, embedded with {EMBEDDING_MODEL}" in review
+    assert "so they are only recorded: 0" in review
 
     refused = said("approve", typed="yes", code=1)
     assert "DATES TO REVIEW" in refused

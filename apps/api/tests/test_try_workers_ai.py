@@ -131,7 +131,7 @@ def run(
     typed = iter([ACCOUNT, TOKEN])
     monkeypatch.setattr(try_workers_ai, "require_terminal", lambda: None)
     monkeypatch.setattr(private_input, "getpass", lambda _: next(typed))
-    monkeypatch.setattr(try_workers_ai, "_connect", lambda _: cloudflare.connect())
+    monkeypatch.setattr(try_workers_ai, "open_connection", lambda _: cloudflare.connect())
     monkeypatch.setattr(try_workers_ai, "RESULTS_FILE", file)
     monkeypatch.setattr(try_workers_ai, "REPOSITORY", tmp_path)
 

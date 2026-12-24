@@ -38,6 +38,11 @@ _ENTITIES = {
 }
 
 
+def entity_name(entity: Entity) -> str:
+    """Return the name that the corpus uses."""
+    return next(name for name, one in _ENTITIES.items() if one is entity)
+
+
 class Family(StrEnum):
     """How the right answer is known."""
 
