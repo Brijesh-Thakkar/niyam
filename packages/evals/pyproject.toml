@@ -1,0 +1,19 @@
+[project]
+name = "niyam-evals"
+version = "0.1.0"
+description = "Test questions and scoring code for Niyam. No language model judges anything here"
+requires-python = "==3.14.*"
+dependencies = [
+    "niyam-core",
+    "niyam-corpus",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+]
+
+[tool.uv.sources]
+niyam-core = { workspace = true }
+niyam-corpus = { workspace = true }
+
+[build-system]
+requires = ["uv_build==0.13.15"]
+build-backend = "uv_build"

@@ -11,6 +11,7 @@ members = [
     "niyam-api",
     "niyam-core",
     "niyam-corpus",
+    "niyam-evals",
     "niyam-training",
 ]
 
@@ -597,6 +598,25 @@ requires-dist = [
     { name = "niyam-core", editable = "packages/core" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
+]
+
+[[package]]
+name = "niyam-evals"
+version = "0.1.0"
+source = { editable = "packages/evals" }
+dependencies = [
+    { name = "niyam-core" },
+    { name = "niyam-corpus" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "niyam-core", editable = "packages/core" },
+    { name = "niyam-corpus", editable = "packages/corpus" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "pyyaml", specifier = ">=6.0.5" },
 ]
 
 [[package]]
