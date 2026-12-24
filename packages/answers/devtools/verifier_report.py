@@ -78,7 +78,8 @@ def main(file: Path = RESULTS_FILE) -> int:
     for outcome in outcomes:
         if outcome.is_wrong:
             kind = "MISSED" if outcome.case.is_broken else "REJECTED"
-            print(f"\n{kind} ({outcome.case.row}): {outcome.case.draft.claims[0].text}")
+            about = f"{outcome.case.row}, batch {outcome.case.batch}"
+            print(f"\n{kind} ({about}): {outcome.case.draft.claims[0].text}")
             for quote in outcome.case.draft.quotes:
                 print(f'  {quote.paragraph_id}: "{quote.text}"')
             for failure in outcome.failures:
@@ -88,6 +89,10 @@ def main(file: Path = RESULTS_FILE) -> int:
         " how often a real answer is wrong.",
         "cases_sha256": sha256(FILE.read_bytes()).hexdigest(),
         "rows": table,
+        "by_batch": {
+            str(batch): count([one for one in outcomes if one.case.batch == batch])["all"]
+            for batch in (1, 2)
+        },
     }
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(results, indent=2) + "\n")

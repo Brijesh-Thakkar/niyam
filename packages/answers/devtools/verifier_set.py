@@ -32,6 +32,8 @@ class Case:
     day: date
     evidence: tuple[Part, ...]
     draft: Draft
+    batch: int
+    """The second batch was written after the first version of the verifier."""
 
 
 @cache
@@ -61,7 +63,7 @@ def _read() -> dict[str, Any]:
 
 
 def _case(one: Mapping[str, Any], day: date, *, is_broken: bool) -> Case:
-    if one["r"] not in ROWS or not set(one) <= {"r", "q", "c", "k", "e", "o", "i", "d"}:
+    if one["r"] not in ROWS or not set(one) <= {"b", "r", "q", "c", "k", "e", "o", "i", "d"}:
         raise ValueError(f"a case can't be read: {one}")
     corpus, day, entity = invented_corpus(), one.get("d", day), ENTITIES["town"]
     scope = in_force(corpus, entity, day)
@@ -89,6 +91,7 @@ def _case(one: Mapping[str, Any], day: date, *, is_broken: bool) -> Case:
                 "missing": None,
             }
         ),
+        one.get("b", 1),
     )
 
 

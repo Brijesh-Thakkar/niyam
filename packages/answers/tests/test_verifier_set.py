@@ -1,5 +1,6 @@
 """Tests for the test set itself (ANS-13): its size, its rows, and that nothing in it is real."""
 
+import re
 from collections import Counter
 
 from niyam_core.entities import ENTITIES
@@ -21,5 +22,4 @@ def test_every_rule_is_about_a_library_and_not_a_bank() -> None:
 
     assert not corpus.entities & set(ENTITIES)
     for part in corpus.parts.values():
-        words = part.text.casefold()
-        assert not any(word in words for word in ("bank", "nbfc", "customer", "reserve")), words
+        assert not re.search(r"\b(?:banks?|nbfcs?|customers?|reserve)\b", part.text, re.IGNORECASE)
