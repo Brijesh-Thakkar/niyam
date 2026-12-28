@@ -24,6 +24,7 @@ describe("loadSettings", () => {
       signingKey: Uint8Array.fromHex(KEY),
       apiOrigin: "https://api.example",
       isLocal: false,
+      turnstile: "turnstile_missing",
     });
   });
 

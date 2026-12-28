@@ -5,7 +5,16 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../src/app.tsx";
 
-const META = { service: "niyam-api", today_ist: "2026-12-23", database: "ok", release: null };
+const META = {
+  service: "niyam-api",
+  today_ist: "2026-12-23",
+  database: "ok",
+  release: null,
+  takes_questions: false,
+  questions_left_today: 16,
+  is_demo: false,
+  turnstile_site_key: null,
+};
 const working = () => Response.json(META);
 const waking = () => Response.json({ error: { code: "waking" } }, { status: 503 });
 const forever = () => new Promise<Response>(() => undefined);

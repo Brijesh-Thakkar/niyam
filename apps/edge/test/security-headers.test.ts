@@ -5,7 +5,9 @@ import { headersFile, SECURITY_HEADERS } from "../src/security-headers.ts";
 it("sets the headers that SEC-17 asks for", () => {
   expect(SECURITY_HEADERS).toEqual({
     "Content-Security-Policy":
-      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; " +
+      "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; " +
+      "frame-src https://challenges.cloudflare.com; " +
+      "style-src 'self'; img-src 'self'; font-src 'self'; " +
       "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "Strict-Transport-Security": "max-age=31536000",
     "X-Content-Type-Options": "nosniff",

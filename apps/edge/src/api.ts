@@ -1,10 +1,21 @@
 /** Calls the API with a signed request, and trusts nothing in its response. */
 
-import { type Meta, parseMeta } from "./meta.ts";
+import { isJson, parseJson, readLimited } from "./body.ts";
+import { isMeta, type Meta } from "./meta.ts";
+import {
+  type Accepted,
+  type Answer,
+  isAccepted,
+  isAnswer,
+  isStopped,
+  type Question,
+  type Stopped,
+} from "./question.ts";
 import type { Settings } from "./settings.ts";
+import { type Check, fields, matching, oneOf, text } from "./shape.ts";
 import { newNonce, signedHeaders } from "./signing.ts";
 
-const MAX_RESPONSE_BYTES = 64 * 1024;
+const KB = 1024;
 
 export interface Dependencies {
   fetch: (request: Request) => Promise<Response>;
@@ -13,24 +24,71 @@ export interface Dependencies {
   timeoutMs: number;
 }
 
-/** `reason` is for the log only. `requestId` is the API's, if it sent one. */
-export type ApiResult =
-  | { kind: "ok"; meta: Meta; requestId: string | undefined }
-  | {
-      kind: "waking" | "unavailable" | "bad_response";
-      reason: string;
-      requestId: string | undefined;
-    };
+/** The refusals that the page explains. Any other error of the API is a fault. */
+const REFUSALS = {
+  403: "bot_check_failed",
+  404: "not_found",
+  409: "key_reused",
+} as const;
 
-/** Ask the API for its meta. This is one attempt, with its own nonce and timestamp. */
-export async function fetchMeta(
+export type Refusal = (typeof REFUSALS)[keyof typeof REFUSALS] | "unavailable" | "asking_is_off";
+
+/** `reason` is for the log only. `requestId` is the API's, if it sent one. */
+export type ApiResult<T> =
+  | { kind: "ok"; status: number; body: T; requestId: string | undefined }
+  | { kind: "refused"; code: Refusal; requestId: string | undefined }
+  | { kind: "waking" | "bad_response"; reason: string; requestId: string | undefined };
+
+/** One request that the Worker may send, and the only answers that it accepts. */
+interface Call<T> {
+  method: "GET" | "POST";
+  path: string;
+  body?: string;
+  most: number;
+  accepts: Partial<Record<number, Check<T>>>;
+  refusals: readonly (keyof typeof REFUSALS)[];
+}
+
+export const askMeta: Call<Meta> = {
+  method: "GET",
+  path: "/api/v1/meta",
+  most: 64 * KB,
+  accepts: { 200: isMeta },
+  refusals: [],
+};
+
+export function askQuestion(question: Question): Call<Accepted | Stopped> {
+  return {
+    method: "POST",
+    path: "/api/v1/questions",
+    // Written again from the checked fields, so nothing else the visitor sent can be in it.
+    body: JSON.stringify(question),
+    most: 64 * KB,
+    accepts: { 202: isAccepted, 422: isStopped },
+    refusals: [403, 409],
+  };
+}
+
+export function askAnswer(answerId: string): Call<Answer> {
+  return {
+    method: "GET",
+    path: `/api/v1/answers/${answerId}`,
+    // The longest paragraphs have tens of thousands of characters.
+    most: 1024 * KB,
+    accepts: { 200: isAnswer },
+    refusals: [404],
+  };
+}
+
+/** Send one request. This is one attempt, with its own nonce and timestamp. */
+export async function callApi<T>(
+  call: Call<T>,
   settings: Settings,
   clientIp: string,
-  path: string,
   { fetch, now, timeoutMs }: Dependencies,
-): Promise<ApiResult> {
+): Promise<ApiResult<T>> {
   const timeout = new AbortController();
-  const timedOut = new Promise<ApiResult>((resolve) => {
+  const timedOut = new Promise<ApiResult<T>>((resolve) => {
     timeout.signal.addEventListener("abort", () => {
       resolve({ kind: "waking", reason: "timeout", requestId: undefined });
     });
@@ -39,19 +97,29 @@ export async function fetchMeta(
     timeout.abort();
   }, timeoutMs);
 
-  const attempt = async (): Promise<ApiResult> => {
-    const parts = { method: "GET", path, query: "", body: new Uint8Array() };
+  const attempt = async (): Promise<ApiResult<T>> => {
+    const { method, path } = call;
+    const body = new TextEncoder().encode(call.body ?? "");
     const stamp = { clientIp, timestamp: Math.floor(now() / 1000), nonce: newNonce() };
-    const headers = await signedHeaders(settings.signingKey, parts, stamp);
+    const headers = await signedHeaders(
+      settings.signingKey,
+      { method, path, query: "", body },
+      stamp,
+    );
     try {
       // Built from scratch, so nothing the visitor sent can be in it.
       const request = new Request(settings.apiOrigin + path, {
-        method: parts.method,
-        headers: { ...headers, Accept: "application/json" },
+        method,
+        headers: {
+          ...headers,
+          Accept: "application/json",
+          ...(call.body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(call.body === undefined ? {} : { body }),
         redirect: "manual",
         signal: timeout.signal,
       });
-      return await readMeta(await fetch(request));
+      return await read(call, await fetch(request));
     } catch {
       return { kind: "waking", reason: "network", requestId: undefined };
     }
@@ -65,76 +133,49 @@ export async function fetchMeta(
   }
 }
 
-async function readMeta(response: Response): Promise<ApiResult> {
+async function read<T>(call: Call<T>, response: Response): Promise<ApiResult<T>> {
   const header = response.headers.get("x-request-id");
   const requestId = header !== null && /^[0-9a-f]{32}$/.test(header) ? header : undefined;
-  const refuse = async (kind: "waking" | "bad_response", reason: string): Promise<ApiResult> => {
+  const { status } = response;
+  const refuse = async (kind: "waking" | "bad_response", reason: string): Promise<ApiResult<T>> => {
     await response.body?.cancel();
     return { kind, reason, requestId };
   };
 
-  if (response.status === 503 && isJson(response)) {
-    // Render sends a page of its own while it wakes the API. Only the API sends this error.
-    return isApiError(parseJson(await readLimited(response)))
-      ? { kind: "unavailable", reason: "api_unavailable", requestId }
+  if (status === 503 && isJson(response)) {
+    // Render sends a page of its own while it wakes the API. Only the API sends these errors.
+    const value = parseJson(await readLimited(response, call.most));
+    return isUnavailable(value)
+      ? { kind: "refused", code: value.error.code, requestId }
       : { kind: "waking", reason: "status_503", requestId };
   }
-  if ([502, 503, 504].includes(response.status)) {
-    return refuse("waking", `status_${response.status}`);
-  }
-  if (response.status !== 200) return refuse("bad_response", `status_${response.status}`);
+  if ([502, 503, 504].includes(status)) return refuse("waking", `status_${status}`);
+
+  const check = call.accepts[status];
+  const refusal = call.refusals.find((one) => one === status);
+  if (!check && !refusal) return refuse("bad_response", `status_${status}`);
   if (!isJson(response)) return refuse("bad_response", "not_json");
 
-  const body = await readLimited(response);
+  const body = await readLimited(response, call.most);
   if (body === undefined) return { kind: "bad_response", reason: "too_large", requestId };
   const value = parseJson(body);
   if (value === undefined) return { kind: "bad_response", reason: "not_json", requestId };
-  const meta = parseMeta(value);
-  return meta
-    ? { kind: "ok", meta, requestId }
-    : { kind: "bad_response", reason: "unexpected_fields", requestId };
-}
-
-function isJson(response: Response): boolean {
-  return /^application\/json(?:\s*;|$)/i.test(response.headers.get("Content-Type") ?? "");
-}
-
-/** Return the value, or undefined if there is no text or it isn't JSON. */
-function parseJson(text: string | undefined): unknown {
-  if (text === undefined) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
+  if (check?.(value)) return { kind: "ok", status, body: value, requestId };
+  if (refusal && isError(REFUSALS[refusal])(value)) {
+    return { kind: "refused", code: REFUSALS[refusal], requestId };
   }
+  return { kind: "bad_response", reason: "unexpected_fields", requestId };
 }
 
-/** Say whether this is exactly the error that the API itself sends with a 503. */
-function isApiError(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false;
-  const { error, ...others } = value as Record<string, unknown>;
-  if (typeof error !== "object" || error === null) return false;
-  const { code, message, request_id, ...unknownFields } = error as Record<string, unknown>;
-  return (
-    Object.keys(others).length + Object.keys(unknownFields).length === 0 &&
-    code === "unavailable" &&
-    typeof message === "string" &&
-    typeof request_id === "string" &&
-    /^[0-9a-f]{32}$/.test(request_id)
-  );
+/** Check for exactly the error that the API itself sends. See niyam_api/errors.py. */
+function isError<const T extends string>(...codes: T[]) {
+  return fields<{ error: { code: T; message: string; request_id: string } }>({
+    error: fields<{ code: T; message: string; request_id: string }>({
+      code: oneOf(...codes),
+      message: text(200),
+      request_id: matching(/^[0-9a-f]{32}$/),
+    }),
+  });
 }
 
-/** Read the body as text, or return undefined as soon as it is known to be too large. */
-async function readLimited(response: Response): Promise<string | undefined> {
-  const decoder = new TextDecoder();
-  let text = "";
-  let size = 0;
-  const body: ReadableStream<Uint8Array> | null = response.body;
-  for await (const chunk of body ?? []) {
-    size += chunk.byteLength;
-    // Leaving the loop also cancels the rest of the body.
-    if (size > MAX_RESPONSE_BYTES) return undefined;
-    text += decoder.decode(chunk, { stream: true });
-  }
-  return text + decoder.decode();
-}
+const isUnavailable = isError("unavailable", "asking_is_off");

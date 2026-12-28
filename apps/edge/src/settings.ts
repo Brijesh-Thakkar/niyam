@@ -1,6 +1,7 @@
 /** Settings of the Worker. It never signs with a bad key (SEC-22). */
 
 const MIN_KEY_BYTES = 32;
+const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
 /** What Cloudflare passes in. Everything can be missing, so nothing is assumed. */
 export interface Env {
@@ -9,6 +10,12 @@ export interface Env {
   API_ORIGIN?: string | undefined;
   /** Cloudflare's rate limiter, set up in wrangler.jsonc. */
   VISITOR_LIMIT?: RateLimiter | undefined;
+  /** From the Turnstile widget. Without both, no question is taken, and the rest works. */
+  TURNSTILE_SITE_KEY?: string | undefined;
+  /** A secret. It stays in the Worker. */
+  TURNSTILE_SECRET_KEY?: string | undefined;
+  /** Another address than Cloudflare's, for `make site-demo`. It only works locally. */
+  SITEVERIFY_URL?: string | undefined;
   /** "true" only in local development. Never set it in wrangler.jsonc. */
   LOCAL_DEVELOPMENT?: string | undefined;
 }
@@ -18,9 +25,19 @@ export interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+export interface Turnstile {
+  siteKey: string;
+  secret: string;
+  verifyUrl: string;
+  /** Cloudflare's published test keys, which pass everyone. */
+  isTest: boolean;
+}
+
 export interface Settings {
   signingKey: Uint8Array<ArrayBuffer>;
   apiOrigin: string;
+  /** Or the reason why the check against bots can't be used. */
+  turnstile: Turnstile | string;
   isLocal: boolean;
 }
 
@@ -33,7 +50,23 @@ export function loadSettings(env: Env): Settings {
   return {
     signingKey: readKey(env.EDGE_SIGNING_KEY),
     apiOrigin: readOrigin(env.API_ORIGIN, isLocal),
+    turnstile: readTurnstile(env, isLocal),
     isLocal,
+  };
+}
+
+/** This never throws, because a visitor can do everything else without it. */
+function readTurnstile(env: Env, isLocal: boolean): Turnstile | string {
+  const { TURNSTILE_SITE_KEY: siteKey, TURNSTILE_SECRET_KEY: secret, SITEVERIFY_URL: other } = env;
+  if (!siteKey || !secret) return "turnstile_missing";
+  // Real keys start with 0x. Cloudflare's test keys start with 1x, 2x and 3x, and check nothing.
+  const allowed = isLocal ? /^[0-3]x[\w-]{20,100}$/ : /^0x[\w-]{20,100}$/;
+  if (!allowed.test(siteKey) || !allowed.test(secret)) return "turnstile_not_valid";
+  return {
+    siteKey,
+    secret,
+    verifyUrl: isLocal && other?.startsWith("http://127.0.0.1:") ? other : SITEVERIFY_URL,
+    isTest: isLocal && !secret.startsWith("0x"),
   };
 }
 

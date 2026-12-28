@@ -9,7 +9,9 @@ const config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, "")) as Record<string, u
 
 it("keeps secrets, development settings and the account out of the file", () => {
   expect(config).not.toHaveProperty("account_id");
-  expect(JSON.stringify(config["vars"] ?? {})).not.toMatch(/EDGE_SIGNING_KEY|LOCAL_DEVELOPMENT/);
+  expect(JSON.stringify(config["vars"] ?? {})).not.toMatch(
+    /EDGE_SIGNING_KEY|TURNSTILE|SITEVERIFY|LOCAL_DEVELOPMENT/,
+  );
   expect(config["secrets"]).toEqual({ required: ["EDGE_SIGNING_KEY"] });
 });
 

@@ -13,9 +13,19 @@ const ENV: Env = {
   EDGE_SIGNING_KEY: KEY.toHex(),
   API_ORIGIN: "https://api.example",
   VISITOR_LIMIT: UNDER,
+  TURNSTILE_SITE_KEY: `0x${"site".repeat(6)}`,
+  TURNSTILE_SECRET_KEY: `0x${"hidden".repeat(6)}`,
 };
 const NOW = Date.UTC(2026, 11, 23, 6, 30);
-const META = { service: "niyam-api", today_ist: "2026-12-23", database: "ok", release: null };
+const META = {
+  service: "niyam-api",
+  today_ist: "2026-12-23",
+  database: "ok",
+  release: null,
+  takes_questions: true,
+  questions_left_today: 16,
+  is_demo: false,
+};
 const API_REQUEST_ID = "ab".repeat(16);
 /** What the API itself says when its database can't be reached. See niyam_api/errors.py. */
 const API_ERROR = {
@@ -83,7 +93,7 @@ describe("a normal request", () => {
   it("returns the API's answer", async () => {
     const response = await visit();
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(META);
+    expect(await response.json()).toEqual({ ...META, turnstile_site_key: ENV.TURNSTILE_SITE_KEY });
     expect(response.headers.get("x-request-id")).toBe(API_REQUEST_ID);
     expect(logs).toEqual([]);
   });

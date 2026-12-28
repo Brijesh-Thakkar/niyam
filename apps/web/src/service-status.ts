@@ -1,6 +1,6 @@
 /** Finds out whether the API works, and waits for it if it is asleep. */
 
-import { parseMeta } from "@niyam/edge/meta";
+import { isSiteMeta } from "@niyam/edge/meta";
 import { useCallback, useEffect, useState } from "react";
 
 export type ServiceStatus =
@@ -67,8 +67,9 @@ async function ask(stop: AbortSignal): Promise<ServiceStatus> {
     });
     const body: unknown = await response.json();
     if (response.status === 503 && isWaking(body)) return { kind: "waking" };
-    const meta = response.status === 200 ? parseMeta(body) : undefined;
-    return meta ? { kind: "working", todayIst: meta.today_ist } : { kind: "unavailable" };
+    return response.status === 200 && isSiteMeta(body)
+      ? { kind: "working", todayIst: body.today_ist }
+      : { kind: "unavailable" };
   } catch {
     // No connection, no answer in time, or an answer that isn't JSON.
     return { kind: "unavailable" };

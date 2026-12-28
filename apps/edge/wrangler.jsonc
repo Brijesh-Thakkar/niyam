@@ -27,7 +27,8 @@
   ],
 
   // `make deploy-edge` adds API_ORIGIN, the https address of the API, and EDGE_SIGNING_KEY.
-  // Never add EDGE_SIGNING_KEY or LOCAL_DEVELOPMENT here: the first is a secret, and the second
-  // weakens three checks.
+  // It also adds TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY. They aren't required here, because
+  // without them the site only refuses questions, and the rest works.
+  // Never add a secret or LOCAL_DEVELOPMENT here. The second weakens five checks.
   "secrets": { "required": ["EDGE_SIGNING_KEY"] }
 }
