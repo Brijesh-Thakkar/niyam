@@ -17,6 +17,10 @@ class SecretsFileError(Exception):
     """The file can't be used. The message says why, and holds no secret."""
 
 
+class MissingValueError(SecretsFileError):
+    """The file is fine, but it doesn't have this value."""
+
+
 def secrets_path() -> Path:
     """Return the path in NIYAM_SECRETS_FILE, if it is a safe place."""
     given = os.environ.get(VARIABLE)
@@ -78,4 +82,4 @@ def read(path: Path, name: str) -> str:
             key, separator, value = line.strip().partition("=")
             if separator and key == name and value:
                 return value
-    raise SecretsFileError(f"The file in {VARIABLE} has no {name}.")
+    raise MissingValueError(f"The file in {VARIABLE} has no {name}.")

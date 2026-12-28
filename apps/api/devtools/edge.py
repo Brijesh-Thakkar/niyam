@@ -1,14 +1,16 @@
 """Sign in to Cloudflare, sign out, and deploy the site: `make deploy-edge API_ORIGIN=https://...`.
 
-wrangler gets only EDGE_SIGNING_KEY from the secrets file, through its standard input. So the key is
-never in the list of running commands, in the output, or in a file that this makes.
+wrangler gets EDGE_SIGNING_KEY and the two Turnstile keys from the secrets file, through its
+standard input. So a key is never in the list of running commands, in the output, or in a file that
+this makes.
 """
 
 import json
 import os
+import re
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,7 +19,7 @@ from addresses import https_origin
 from niyam_api.settings import EXAMPLE_SIGNING_KEY
 from niyam_api.signing import MIN_KEY_BYTES
 from private_errors import PrivateErrors, SafeError
-from secrets_file import read, secrets_path
+from secrets_file import MissingValueError, read, secrets_path
 from wrangler import EDGE, wrangler_command, wrangler_environment
 
 # The Cloudflare login is as good as a password for the site, so it stays out of the repository.
@@ -25,6 +27,9 @@ from wrangler import EDGE, wrangler_command, wrangler_environment
 LOGIN_FOLDER = Path.home() / ".config" / "niyam" / "wrangler"
 # Just enough to deploy a Worker: know the account, and change Workers.
 SCOPES = ("account:read", "user:read", "workers_scripts:write")
+TURNSTILE = ("TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY")
+# Real keys start with 0x. Cloudflare's test keys let everyone through, and the Worker refuses them.
+TURNSTILE_KEY = re.compile(r"0x[\w-]{20,100}", re.ASCII)
 
 
 def signing_key() -> str:
@@ -39,18 +44,37 @@ def signing_key() -> str:
     return key
 
 
+def turnstile_keys() -> dict[str, str]:
+    """Read both keys of the widget. With neither, the site works but takes no questions."""
+    file, found = secrets_path(), {}
+    for name in TURNSTILE:
+        try:
+            found[name] = read(file, name)
+        except MissingValueError:
+            continue
+        if not TURNSTILE_KEY.fullmatch(found[name]):
+            raise SafeError(f"{name} in the secrets file isn't a real Turnstile key.")
+    if len(found) == 1:
+        raise SafeError(f"The secrets file needs both {' and '.join(TURNSTILE)}, or neither.")
+    if not found:
+        print(f"No {' and '.join(TURNSTILE)}, so this deployment doesn't change them.")
+        print("If the Worker has never had them, the site takes no questions.", flush=True)
+    return found
+
+
 def deploy(*, dry_run: bool, extra: Sequence[str] = ()) -> int:
     """Deploy the Worker and the built page. A dry run checks everything and sends nothing."""
-    origin, key = https_origin("API_ORIGIN"), signing_key()
+    origin = https_origin("API_ORIGIN")
+    secrets = {"EDGE_SIGNING_KEY": signing_key(), **turnstile_keys()}
     if not dry_run:
-        return _run_deploy(LOGIN_FOLDER, origin, key, extra)
+        return _run_deploy(LOGIN_FOLDER, origin, secrets, extra)
     with TemporaryDirectory() as folder:
         # An empty folder, so a dry run can't even use the login.
         options = ["--dry-run", f"--outdir={folder}/bundle", *extra]
-        return _run_deploy(Path(folder), origin, key, options)
+        return _run_deploy(Path(folder), origin, secrets, options)
 
 
-def _run_deploy(home: Path, origin: str, key: str, options: Sequence[str]) -> int:
+def _run_deploy(home: Path, origin: str, secrets: Mapping[str, str], options: Sequence[str]) -> int:
     environment = wrangler_environment(home)
     if account := os.environ.get("CLOUDFLARE_ACCOUNT_ID"):  # only for a login with several accounts
         environment["CLOUDFLARE_ACCOUNT_ID"] = account
@@ -75,11 +99,13 @@ def _run_deploy(home: Path, origin: str, key: str, options: Sequence[str]) -> in
         assert process.stdout is not None  # noqa: S101
         # If wrangler stops before it reads the key, its output says why.
         with suppress(BrokenPipeError):
-            process.stdin.write(json.dumps({"EDGE_SIGNING_KEY": key}))
+            process.stdin.write(json.dumps(secrets))
             process.stdin.close()
         for line in process.stdout:
             # wrangler hides secrets itself. This is for the day that it doesn't.
-            print(line.replace(key, "[hidden]"), end="", flush=True)
+            for value in secrets.values():
+                line = line.replace(value, "[hidden]")
+            print(line, end="", flush=True)
     return process.returncode
 
 
