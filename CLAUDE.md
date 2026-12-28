@@ -89,6 +89,8 @@ make check-verifier   # run the verifier on its own invented test set, and list 
 make dev      # run the same programs at http://127.0.0.1:8787 until Ctrl-C
 ```
 
+For the builder only: `make switch MODEL_CALLS=on|off RULE_TEXT=on|off`. It changes the production database, so never run it. Without a token, `make dev` is a demo with invented rules. Never give it a token.
+
 For the builder and CI only: `make rbi-access`. For the builder only: `make fetch PAGES="name name"` or `PAGES=all`. Both open RBI's site. Never run them, and never open an RBI page with any tool.
 
 For the builder only: `make release-approve`. Only a person approves a release, so never run it on real data, and never get around it.
@@ -119,6 +121,9 @@ Database tests start their own Postgres 18 under `.cache/postgres` and delete it
 - Fetch RBI pages only through `niyam_corpus.fetch.Fetcher`. Test it with the local server in `packages/corpus/devtools/` and invented pages. Never weaken its pace, its hosts or its stop at a block (COR-01, COR-04).
 - A paragraph's status is never stored: `niyam_corpus.dates.status` works it out from the dates and a day (COR-23). Dates come only from the page's own words, with their basis. Sources that disagree, or none, give an unknown date and a line in the review.
 - Every search path takes a `Scope`, and only `niyam_retrieval.corpus.in_force` makes one (RET-05). Never add a path without it. The searches without filters stay in `niyam_evals.baselines`, which no product code may import.
+- Never store or log a question's text (ANS-14). Limits are checked and booked in one transaction, in `niyam_api/answer_store.py` (SEC-26).
+- The demo is `apps/api/devtools/demo_api.py`. Never add a setting that starts it from `niyam_api`.
+- The page links only to RBI's home page (LAW-01). The only outside address that it loads is Turnstile's.
 - If a model call fails, search raises an error. It never returns a worse result (RET-04).
 - Words shown as RBI's come from the database, never from a model (ANS-12). The verifier is code. Its test set never loses a hard case, and `results/v0.1/verifier.json` is written by `make check-verifier`.
 - A prompt is a versioned file. After a change, update its hash in `test_prompts.py`.
