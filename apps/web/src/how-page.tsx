@@ -76,7 +76,8 @@ export function HowPage() {
             </li>
             <li>
               Niyam doesn’t store the text of your question. It keeps a code made from it, to notice
-              when the same question is sent twice. Nobody can read the question from the code.
+              when the same question is sent twice. Nobody can match it to a question without a
+              secret key.
             </li>
             <li>
               It keeps the answer, the type of institution, the date and technical numbers for 30
