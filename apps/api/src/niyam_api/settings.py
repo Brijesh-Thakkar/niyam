@@ -1,5 +1,7 @@
 """Settings from environment variables. The API refuses to start if a secret is bad (SEC-22)."""
 
+import re
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import AfterValidator, Field, SecretStr, ValidationError
@@ -29,6 +31,20 @@ def _strong_key(secret: SecretStr) -> SecretStr:
     return secret
 
 
+def _account_id(secret: SecretStr) -> SecretStr:
+    if not re.fullmatch(r"[0-9a-f]{32}", secret.get_secret_value()):
+        raise ValueError("must be 32 characters of lowercase hex")
+    if len(set(secret.get_secret_value())) == 1:
+        raise ValueError("must not be one repeated character")
+    return secret
+
+
+def _token(secret: SecretStr) -> SecretStr:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,200}", secret.get_secret_value()):
+        raise ValueError("must be a Cloudflare API token")
+    return secret
+
+
 SigningKey = Annotated[SecretStr, AfterValidator(_strong_key)]
 
 
@@ -45,6 +61,10 @@ class Settings(BaseSettings):
     edge_signing_key: SigningKey
     edge_signing_key_previous: SigningKey | None = None
     database_url: SecretStr
+    workers_ai_account_id: Annotated[SecretStr, AfterValidator(_account_id)]
+    workers_ai_token: Annotated[SecretStr, AfterValidator(_token)]
+    answer_floor_file: Path | None = None
+    """The image has one. Without it no question is taken, and the rest works (ADR 0006)."""
     api_host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
 

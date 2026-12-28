@@ -103,14 +103,24 @@ def _answers(port: int, path: str) -> bool:
     return True
 
 
+INVENTED_MODELS = {
+    "WORKERS_AI_ACCOUNT_ID": "0123456789abcdef" * 2,
+    "WORKERS_AI_TOKEN": "invented-" + "x" * 31,
+}
+"""Well formed, and good for nothing. Without a floor the API never uses them."""
+
+
 @contextmanager
-def running_api(database: URL, key: str, log: IO[str]) -> Iterator[int]:
-    """Run the API on a free port, and yield the port."""
+def running_api(
+    database: URL, key: str, log: IO[str], models: Mapping[str, str] = INVENTED_MODELS
+) -> Iterator[int]:
+    """Run the API on a free port, and yield the port. ``models`` are its Workers AI settings."""
     port = free_port()
     environment = {
         "EDGE_SIGNING_KEY": key,
         "DATABASE_URL": database.render_as_string(hide_password=False),
         "PORT": str(port),
+        **models,
     }
     command = [sys.executable, "-m", "niyam_api"]
     with running(

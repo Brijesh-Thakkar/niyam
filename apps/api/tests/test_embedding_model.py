@@ -13,6 +13,7 @@ from niyam_api.__main__ import main
 from niyam_api.database import Database
 from niyam_api.embedding_model import WrongModelError, check_embedding_model
 from niyam_core.embedding import EMBEDDING_MODEL, QWEN3
+from processes import INVENTED_MODELS
 
 SHA = "a" * 64
 
@@ -66,6 +67,8 @@ def test_the_api_does_not_start(
     make_live(database, manifest)
     served: list[object] = []
     monkeypatch.setattr(uvicorn, "run", lambda app, **_: served.append(app))
+    for name, value in INVENTED_MODELS.items():
+        monkeypatch.setenv(name, value)
     monkeypatch.setenv("EDGE_SIGNING_KEY", "0102" * 16)
     monkeypatch.setenv("DATABASE_URL", database.api.render_as_string(hide_password=False))
 
