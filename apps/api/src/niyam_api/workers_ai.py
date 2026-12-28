@@ -6,12 +6,15 @@ https://developers.cloudflare.com/workers-ai/platform/errors/, read on 23 Decemb
 
 import http.client
 import json
+import ssl
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 HOST = "api.cloudflare.com"
 TIMEOUT_SECONDS = 120
+ANSWER_TIMEOUT_SECONDS = 40
+"""For one call while a visitor waits."""
 MAX_REPLY_BYTES = 4 * 1024 * 1024
 NEURON_LIMIT = 1_000
 FREE_NEURONS_A_DAY = 10_000
@@ -142,6 +145,16 @@ class WorkersAi:
             return None, b""
         finally:
             connection.close()
+
+
+def visitor_service(account: str, token: str) -> Callable[[float], WorkersAi]:
+    """Return what makes a service for one question, with the most neurons that it may use."""
+    context = ssl.create_default_context()
+
+    def connect() -> http.client.HTTPConnection:
+        return http.client.HTTPSConnection(HOST, timeout=ANSWER_TIMEOUT_SECONDS, context=context)
+
+    return lambda limit: WorkersAi(account, token, connect, limit)
 
 
 def _read(status: int | None, reply: bytes) -> tuple[str, list[int], object]:

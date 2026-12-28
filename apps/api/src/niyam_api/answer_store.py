@@ -253,8 +253,8 @@ class AnswerStore:
         _fail_the_stopped(connection, now)
         row = connection.execute(
             text(
-                "SELECT answer_id, state, reason, entity, as_of, release_id, shown FROM answers"
-                " WHERE answer_id = :id AND created_at > :oldest"
+                "SELECT answer_id, state, reason, entity, as_of, release_id, shown, checks"
+                " FROM answers WHERE answer_id = :id AND created_at > :oldest"
             ),
             {"id": answer_id, "oldest": now - KEEP_ANSWERS},
         ).one_or_none()
