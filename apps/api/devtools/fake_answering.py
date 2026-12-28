@@ -1,7 +1,7 @@
 """Invented rules, questions and language models, for the tests of the two answer commands."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
@@ -28,12 +28,12 @@ FEE = "2. The fee for a late book is {} coins."
 ASKED = "What is the fee for a late book?"
 
 
-def fill_data(folder: Path) -> Prepared:
-    """Keep an invented page for each Direction, and its vectors."""
+def fill_data(folder: Path, rules: Sequence[str] = (STARTS, FEE)) -> Prepared:
+    """Keep an invented page for each Direction, and its vectors. ``{}`` becomes its initials."""
     store = Originals(folder / "originals")
     for name in RELEASED:
         kept = PAGES[name]
-        body = p(STARTS, FEE.format(name[:2]))
+        body = p(*(rule.format(name[:2]) for rule in rules))
         store.add_by_hand(kept, direction(kept.entity, kept.topic, name[-4:], body), NOW)
     prepared = prepare(assemble(store, RELEASED))
     fill(prepared, EMBEDDING_MODEL, VectorStore(folder / "vectors"))

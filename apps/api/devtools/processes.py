@@ -103,6 +103,9 @@ def _answers(port: int, path: str) -> bool:
     return True
 
 
+PACKAGES = Path(__file__).resolve().parents[3] / "packages"
+DEMO_PATH = os.pathsep.join(str(PACKAGES / name / "devtools") for name in ("corpus", "retrieval"))
+"""Where the invented rules and the fake model are. The Makefile has the same two."""
 INVENTED_MODELS = {
     "WORKERS_AI_ACCOUNT_ID": "0123456789abcdef" * 2,
     "WORKERS_AI_TOKEN": "invented-" + "x" * 31,
@@ -112,17 +115,28 @@ INVENTED_MODELS = {
 
 @contextmanager
 def running_api(
-    database: URL, key: str, log: IO[str], models: Mapping[str, str] = INVENTED_MODELS
+    database: URL,
+    key: str,
+    log: IO[str],
+    more: Mapping[str, str] = INVENTED_MODELS,
+    *,
+    is_demo: bool = False,
 ) -> Iterator[int]:
-    """Run the API on a free port, and yield the port. ``models`` are its Workers AI settings."""
+    """Run the API on a free port, and yield the port.
+
+    ``more`` has its Workers AI settings. The demo uses a fake model and invented rules instead.
+    """
     port = free_port()
     environment = {
         "EDGE_SIGNING_KEY": key,
         "DATABASE_URL": database.render_as_string(hide_password=False),
         "PORT": str(port),
-        **models,
+        **more,
     }
-    command = [sys.executable, "-m", "niyam_api"]
+    program = [str(Path(__file__).parent / "demo_api.py")] if is_demo else ["-m", "niyam_api"]
+    if is_demo:
+        environment["PYTHONPATH"] = DEMO_PATH
+    command = [sys.executable, *program]
     with running(
         "the API",
         command,

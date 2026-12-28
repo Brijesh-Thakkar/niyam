@@ -1,6 +1,6 @@
 """A database whose live release holds invented rules, for the tests of the Ask page."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import URL, create_engine, text
 from sqlalchemy.pool import NullPool
 
-from fake_answering import ACCOUNT, NOW, TOKEN, fill_data, quoting_chat
+from fake_answering import ACCOUNT, FEE, NOW, STARTS, TOKEN, fill_data, quoting_chat
 from fake_workers_ai import FakeCloudflare
 from local_postgres import DatabaseUrls, allow_api_login, new_database
 from niyam_api.answer_store import AnswerStore
@@ -65,9 +65,11 @@ def fake_asking(
 
 
 @contextmanager
-def fake_release(server: URL, folder: Path) -> Iterator[FakeRelease]:
+def fake_release(
+    server: URL, folder: Path, rules: Sequence[str] = (STARTS, FEE)
+) -> Iterator[FakeRelease]:
     """Make a database, and publish the invented rules in it."""
-    prepared = fill_data(folder)
+    prepared = fill_data(folder, rules)
     content = prepared.with_vectors(EMBEDDING_MODEL, VectorStore(folder / "vectors"))
     with new_database(server) as urls:
         upgrade(urls.owner)
