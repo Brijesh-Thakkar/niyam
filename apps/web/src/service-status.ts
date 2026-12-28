@@ -1,19 +1,19 @@
 /** Finds out whether the API works, and waits for it if it is asleep. */
 
-import { isSiteMeta } from "@niyam/edge/meta";
+import { isSiteMeta, type SiteMeta } from "@niyam/edge/meta";
 import { useCallback, useEffect, useState } from "react";
+
+import { send, sleep } from "./requests.ts";
 
 export type ServiceStatus =
   | { kind: "checking" }
   | { kind: "waking" }
-  | { kind: "working"; todayIst: string }
+  | { kind: "working"; meta: SiteMeta }
   | { kind: "unavailable" };
 
-const GIVE_UP_AFTER_SECONDS = 90;
+export const GIVE_UP_AFTER_SECONDS = 90;
 /** Seconds to wait between tries. They add up to 90, for a Worker that answers at once. */
-const GAPS = [2, 3, 5, 8, 12, 15, 20, 25];
-/** The Worker gives up on the API after 10 seconds, so it always answers before this. */
-const REQUEST_TIMEOUT_SECONDS = 15;
+export const GAPS = [2, 3, 5, 8, 12, 15, 20, 25];
 
 /** Return the status, and a function that starts again. */
 export function useServiceStatus(): [ServiceStatus, () => void] {
@@ -53,36 +53,9 @@ async function watch(report: (status: ServiceStatus) => void, stop: AbortSignal)
 
 /** Ask once. */
 async function ask(stop: AbortSignal): Promise<ServiceStatus> {
-  const timeout = new AbortController();
-  const timer = setTimeout(() => {
-    timeout.abort();
-  }, REQUEST_TIMEOUT_SECONDS * 1000);
-  try {
-    stop.throwIfAborted();
-    const response = await fetch("/api/v1/meta", {
-      cache: "no-store",
-      credentials: "omit",
-      redirect: "error",
-      signal: AbortSignal.any([stop, timeout.signal]),
-    });
-    const body: unknown = await response.json();
-    if (response.status === 503 && isWaking(body)) return { kind: "waking" };
-    return response.status === 200 && isSiteMeta(body)
-      ? { kind: "working", todayIst: body.today_ist }
-      : { kind: "unavailable" };
-  } catch {
-    // No connection, no answer in time, or an answer that isn't JSON.
-    return { kind: "unavailable" };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function isWaking(body: unknown): boolean {
-  const { error } = (body ?? {}) as { error?: { code?: unknown } | null };
-  return error?.code === "waking";
-}
-
-function sleep(seconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  const { status, body, code } = await send("/api/v1/meta", stop);
+  if (status === 503 && code === "waking") return { kind: "waking" };
+  return status === 200 && isSiteMeta(body)
+    ? { kind: "working", meta: body }
+    : { kind: "unavailable" };
 }

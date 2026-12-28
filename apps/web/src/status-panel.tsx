@@ -1,9 +1,10 @@
 import { type ReactNode, useRef } from "react";
 
-import { type ServiceStatus, useServiceStatus } from "./service-status.ts";
+import type { ServiceStatus } from "./service-status.ts";
+import { BUTTON } from "./styles.ts";
+import { longDate } from "./words.ts";
 
-export function StatusPanel() {
-  const [status, tryAgain] = useServiceStatus();
+export function StatusPanel({ status, tryAgain }: { status: ServiceStatus; tryAgain: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   return (
@@ -19,7 +20,7 @@ export function StatusPanel() {
       {status.kind === "unavailable" && (
         <button
           type="button"
-          className="mt-3 min-h-11 cursor-pointer rounded-md bg-violet-700 px-4 py-2 font-medium text-white hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 dark:focus-visible:outline-violet-300"
+          className={`mt-3 ${BUTTON}`}
           onClick={() => {
             // The button is about to disappear, and keyboard users would lose their place.
             heading.current?.focus();
@@ -40,16 +41,10 @@ function describe(status: ServiceStatus): string {
     case "waking":
       return "The service is waking up. This can take about a minute.";
     case "working":
-      return `The service is working. Today’s date in India is ${longDate(status.todayIst)}.`;
+      return `The service is working. Today’s date in India is ${longDate(status.meta.today_ist)}.`;
     case "unavailable":
       return "The service is unavailable right now.";
   }
-}
-
-/** Turn 2026-12-23 into 23 December 2026, whatever the visitor's own time zone is. */
-function longDate(date: string): string {
-  const format = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeZone: "UTC" });
-  return format.format(new Date(`${date}T00:00:00Z`));
 }
 
 const ICONS: Record<ServiceStatus["kind"], { color: string; shape: ReactNode }> = {

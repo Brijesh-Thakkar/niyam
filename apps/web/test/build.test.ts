@@ -25,8 +25,9 @@ afterAll(() => {
 const named = (ending: string) =>
   [...files].filter(([name]) => name.endsWith(ending)).map(([, text]) => text);
 
-it("has a page, a script, a stylesheet and the headers", () => {
-  expect(named(".html")).toHaveLength(1);
+it("has two pages, scripts, a stylesheet and the headers", () => {
+  const pages = [...files.keys()].filter((name) => name.endsWith(".html"));
+  expect(pages.sort()).toEqual(["how-it-works.html", "index.html"]);
   expect(named(".js").length).toBeGreaterThan(0);
   expect(named(".css")).toHaveLength(1);
 });
@@ -98,6 +99,15 @@ it("loads nothing from another site", () => {
   expect(named(".html").join()).not.toMatch(/(?:https?:)?\/\/\w/);
   expect(named(".css").join()).not.toMatch(/@import|url\(/);
   // React's code holds the addresses of its error pages and of XML namespaces. It loads neither.
-  const hosts = named(".js").flatMap((code) => code.match(/https?:\/\/[\w.-]+/g) ?? []);
-  expect([...new Set(hosts)].sort()).toEqual(["http://www.w3.org", "https://react.dev"]);
+  // RBI's address is a link to its home page (LAW-01). Only Turnstile is ever loaded.
+  const addresses = named(".js").flatMap((code) => code.match(/https?:\/\/[\w./-]+/g) ?? []);
+  const hosts = new Set(addresses.map((address) => new URL(address).origin));
+  expect([...hosts].sort()).toEqual([
+    "http://www.w3.org",
+    "https://challenges.cloudflare.com",
+    "https://react.dev",
+    "https://www.rbi.org.in",
+  ]);
+  const ofRbi = addresses.filter((address) => address.includes("rbi.org.in"));
+  expect(new Set(ofRbi)).toEqual(new Set(["https://www.rbi.org.in/"]));
 });
