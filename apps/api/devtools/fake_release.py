@@ -8,11 +8,17 @@ from pathlib import Path
 from sqlalchemy import URL, create_engine, text
 from sqlalchemy.pool import NullPool
 
-from fake_answering import NOW, fill_data
+from fake_answering import ACCOUNT, NOW, TOKEN, fill_data, quoting_chat
+from fake_workers_ai import FakeCloudflare
 from local_postgres import DatabaseUrls, allow_api_login, new_database
+from niyam_api.answer_store import AnswerStore
+from niyam_api.asking import Asking
+from niyam_api.database import Database
 from niyam_api.floor import Floor, pieces_sha256
 from niyam_api.migrate import upgrade
-from niyam_core.clock import FixedClock
+from niyam_api.private_hashes import PrivateHashes
+from niyam_api.workers_ai import WorkersAi
+from niyam_core.clock import Clock, FixedClock
 from niyam_core.embedding import EMBEDDING_MODEL
 from niyam_corpus.releases import Releases
 from niyam_retrieval.models import RERANKER
@@ -38,6 +44,24 @@ class FakeRelease:
         """Start again, with every counter at zero and both switches on."""
         self.run("TRUNCATE answers, recent_visitors, used_tokens, daily_use, request_nonces")
         self.run("UPDATE switches SET is_on = true")
+
+
+def fake_asking(
+    database: Database,
+    clock: Clock,
+    key: bytes,
+    floor: Floor | None = None,
+    cloudflare: FakeCloudflare | None = None,
+) -> Asking:
+    """Answer from the fake models. Without a floor, no question is taken."""
+    used = cloudflare or FakeCloudflare(chat=quoting_chat)
+    return Asking(
+        AnswerStore(database, clock, PrivateHashes([key])),
+        database,
+        clock,
+        lambda limit: WorkersAi(ACCOUNT, TOKEN, used.connect, limit),
+        floor,
+    )
 
 
 @contextmanager

@@ -250,7 +250,7 @@ class AnswerStore:
     def read(self, connection: Connection, answer_id: str) -> dict[str, Any] | None:
         """Return an answer, or None. One that stopped halfway has failed by now."""
         now = self._clock.now()
-        _fail_the_stopped(connection, now)
+        _fail_the_stopped(connection, now, answer_id)
         row = connection.execute(
             text(
                 "SELECT answer_id, state, reason, entity, as_of, release_id, shown, checks"
@@ -261,9 +261,11 @@ class AnswerStore:
         return dict(row._mapping) if row else None
 
     def clean(self) -> None:
-        """Delete what is too old. The API also does this whenever somebody asks a question."""
+        """Delete what is too old, unless another request is doing that right now."""
         with self._database.transaction() as connection:
-            _clean(connection, self._clock.now())
+            free = text("SELECT pg_try_advisory_xact_lock(:lock)")
+            if connection.scalar(free, {"lock": _LOCK}):
+                _clean(connection, self._clock.now())
 
     def questions_left(self, connection: Connection, most_neurons: float) -> int:
         """Return how many more questions can be asked today, by everyone together."""
@@ -325,14 +327,16 @@ def _limit(
     return Limit.NEURONS if today.neurons + reserved > NEURONS_A_DAY else None
 
 
-def _fail_the_stopped(connection: Connection, now: datetime) -> None:
+def _fail_the_stopped(connection: Connection, now: datetime, only: str | None = None) -> None:
     """Their neurons stay counted at the highest estimate, because nobody knows the real number."""
     connection.execute(
         text(
             "UPDATE answers SET state = 'failed', reason = :reason, finished_at = :now"
             " WHERE state = ANY(:unfinished) AND created_at <= :oldest"
+            " AND answer_id = coalesce(:only, answer_id)"
         ),
         {
+            "only": only,
             "reason": Failure.STOPPED.value,
             "now": now,
             "unfinished": _UNFINISHED,

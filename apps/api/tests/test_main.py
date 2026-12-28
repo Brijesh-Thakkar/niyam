@@ -1,6 +1,7 @@
 """Tests for the start command."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -41,6 +42,25 @@ def test_it_serves_on_this_machine_only_by_default(served: list[dict[str, Any]])
     assert (options["host"], options["port"]) == ("127.0.0.1", 8000)
     assert options["access_log"] is False
     assert options["proxy_headers"] is False
+
+
+def test_a_floor_that_cannot_be_read_stops_the_start(
+    served: list[dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    file = tmp_path / "answers.json"
+    monkeypatch.setenv("ANSWER_FLOOR_FILE", str(file))
+    main()
+    assert len(served) == 1
+    assert "no floor, so no question is taken" in capsys.readouterr().out
+
+    file.write_text("{}")
+    with pytest.raises(SystemExit):
+        main()
+    assert len(served) == 1
+    assert "answers.json can't be read" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

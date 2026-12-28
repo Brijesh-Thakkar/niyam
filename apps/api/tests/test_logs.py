@@ -12,6 +12,7 @@ import pytest
 from fastapi import FastAPI
 
 from fake_edge import CLIENT_IP, Headers, call, signed_headers
+from fake_release import fake_asking
 from local_postgres import DatabaseUrls
 from niyam_api.access import ACCESS_RULES, Access
 from niyam_api.app import create_app
@@ -42,7 +43,12 @@ def output() -> Iterator[io.StringIO]:
 @pytest.fixture
 def app(database: DatabaseUrls) -> Iterator[FastAPI]:
     opened = Database(database.api.render_as_string(hide_password=False))
-    yield create_app(signing_keys=[KEY], database=opened, clock=FixedClock(NOW))
+    yield create_app(
+        signing_keys=[KEY],
+        database=opened,
+        clock=FixedClock(NOW),
+        asking=fake_asking(opened, FixedClock(NOW), KEY),
+    )
     opened.close()
 
 
@@ -115,7 +121,12 @@ def test_logs_hold_nothing_private(
 
 def test_a_stopped_database_is_logged_without_its_address(output: io.StringIO) -> None:
     stopped = Database("postgresql://niyam_api:hunter2@/niyam?host=/nonexistent/private-host")
-    app = create_app(signing_keys=[KEY], database=stopped, clock=FixedClock(NOW))
+    app = create_app(
+        signing_keys=[KEY],
+        database=stopped,
+        clock=FixedClock(NOW),
+        asking=fake_asking(stopped, FixedClock(NOW), KEY),
+    )
 
     send(app, META)
 

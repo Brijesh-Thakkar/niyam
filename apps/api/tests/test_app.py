@@ -12,6 +12,7 @@ from starlette.responses import StreamingResponse
 from starlette.routing import Mount, Route
 
 from fake_edge import Headers, Response, call, signed_headers
+from fake_release import fake_asking
 from local_postgres import DatabaseUrls
 from niyam_api.access import ACCESS_RULES, Access, undeclared_routes
 from niyam_api.app import create_app
@@ -39,7 +40,12 @@ def running(database: DatabaseUrls) -> Iterator[Database]:
 @pytest.fixture
 def app(running: Database) -> FastAPI:
     """The app with a working database."""
-    return create_app(signing_keys=[KEY, OLD_KEY], database=running, clock=FixedClock(NOW))
+    return create_app(
+        signing_keys=[KEY, OLD_KEY],
+        database=running,
+        clock=FixedClock(NOW),
+        asking=fake_asking(running, FixedClock(NOW), KEY),
+    )
 
 
 @pytest.fixture
@@ -49,7 +55,12 @@ def stopped() -> Database:
 
 @pytest.fixture
 def app_without_database(stopped: Database) -> FastAPI:
-    return create_app(signing_keys=[KEY], database=stopped, clock=FixedClock(NOW))
+    return create_app(
+        signing_keys=[KEY],
+        database=stopped,
+        clock=FixedClock(NOW),
+        asking=fake_asking(stopped, FixedClock(NOW), KEY),
+    )
 
 
 @pytest.fixture
@@ -119,7 +130,12 @@ def test_the_app_does_not_start_with_an_undeclared_route(
     monkeypatch.delitem(ACCESS_RULES, ("GET", "/readyz"))
 
     with pytest.raises(RuntimeError, match="GET /readyz"):
-        create_app(signing_keys=[KEY], database=stopped, clock=FixedClock(NOW))
+        create_app(
+            signing_keys=[KEY],
+            database=stopped,
+            clock=FixedClock(NOW),
+            asking=fake_asking(stopped, FixedClock(NOW), KEY),
+        )
 
 
 # Routes
@@ -166,7 +182,15 @@ def test_routes_check_the_database_themselves(
     app: FastAPI, running: Database, monkeypatch: pytest.MonkeyPatch, parts: RequestParts
 ) -> None:
     # The database stops after the nonce was stored.
-    monkeypatch.setattr(running, "ping", Database("postgresql://u@/n?host=/nonexistent").ping)
+    gone = Database("postgresql://u@/n?host=/nonexistent")
+    use_nonce = running.use_nonce
+
+    def then_stop(nonce: str, *, expires_at: datetime, now: datetime) -> bool:
+        is_new = use_nonce(nonce, expires_at=expires_at, now=now)
+        monkeypatch.setattr(running, "_engine", gone._engine)
+        return is_new
+
+    monkeypatch.setattr(running, "use_nonce", then_stop)
 
     assert send(app, parts).status == 503
 
@@ -180,6 +204,9 @@ def test_meta_describes_the_service(app: FastAPI) -> None:
         "today_ist": "2027-04-01",  # 18:30 UTC on 31 March is midnight in India
         "database": "ok",
         "release": None,
+        "takes_questions": False,
+        "questions_left_today": 16,
+        "is_demo": False,
     }
 
 
@@ -262,7 +289,7 @@ def test_a_changed_query_is_refused(app: FastAPI) -> None:
 
 @pytest.fixture
 def echo(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> RequestParts:
-    """A route that takes a body, because the real ones don't yet."""
+    """A simple route that takes a body."""
     monkeypatch.setitem(ACCESS_RULES, ("POST", "/echo"), Access.SIGNED)
 
     @app.post("/echo")

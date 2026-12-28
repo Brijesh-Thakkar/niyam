@@ -11,16 +11,15 @@ from uuid import uuid4
 import pytest
 
 from fake_answering import ACCOUNT, ASKED, NOW, TOKEN, quoting_chat
-from fake_release import FakeRelease
+from fake_release import FakeRelease, fake_asking
 from fake_workers_ai import FakeAnswer, FakeCloudflare
 from niyam_answers.chat import CHECKER_MODEL, WRITER_MODEL
 from niyam_answers.exact import Span
 from niyam_answers.question import Problem, Stop
-from niyam_api.answer_store import Accepted, AnswerStore, Ask, Switch
+from niyam_api.answer_store import Accepted, Ask, Switch
 from niyam_api.answer_view import pieces
 from niyam_api.asking import Asking, AskingOffError, GuardedService, TooLateError
 from niyam_api.database import Database
-from niyam_api.private_hashes import PrivateHashes
 from niyam_api.schemas import AnswerOut, Kind
 from niyam_api.states import State
 from niyam_api.workers_ai import WorkersAi
@@ -43,16 +42,9 @@ def make(live: FakeRelease) -> Iterator[Make]:
         later: timedelta = timedelta(),
         **changes: Any,  # noqa: ANN401
     ) -> Asking:
-        used = cloudflare or FakeCloudflare(chat=quoting_chat)
         database = Database(live.urls.api.render_as_string(hide_password=False))
-        clock = FixedClock(NOW + later)
-        asking = Asking(
-            AnswerStore(database, clock, PrivateHashes([KEY])),
-            database,
-            clock,
-            lambda limit: WorkersAi(ACCOUNT, TOKEN, used.connect, limit),
-            changes.get("floor", live.floor),
-        )
+        floor = changes.get("floor", live.floor)
+        asking = fake_asking(database, FixedClock(NOW + later), KEY, floor, cloudflare)
         opened.append((asking, database))
         return asking
 

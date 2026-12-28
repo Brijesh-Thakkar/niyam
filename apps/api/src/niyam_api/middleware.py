@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import MutableMapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any
 from uuid import uuid4
@@ -29,6 +29,8 @@ class RequestContext:
     request_id: str
     refusal: Refusal | None = None
     error: Exception | None = None
+    client_ip: str | None = field(default=None, repr=False)
+    """The visitor's address, from the signed header. It is never logged (OPS-02)."""
 
 
 def context_of(scope: MutableMapping[str, Any]) -> RequestContext:
@@ -153,6 +155,7 @@ class SignedRequestMiddleware:
         )
         if not is_new:
             raise SignatureError(Refusal.REPLAYED)
+        context_of(scope).client_ip = verified.client_ip
 
 
 async def _read_body(scope: Scope, receive: Receive) -> bytes | None:
