@@ -42,6 +42,7 @@ TABLES = ("answers", "recent_visitors", "used_tokens", "daily_use")
 
 def _check_with_api(checks: Checks, site: int, api: int, recorder: Recorder) -> None:
     checks.title("1. The page")
+    checks.reply("GET /how-it-works", get(site, "/how-it-works"), 200)
     page = get(site, "/")
     checks.reply("GET /", page, 200)
     checks.that(f"CSP: {page.headers.get(CSP)}", CSP in page.headers)

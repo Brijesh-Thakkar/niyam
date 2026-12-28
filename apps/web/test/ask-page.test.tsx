@@ -196,6 +196,7 @@ it("states the limits of this version", async () => {
     expect(text).toContain(limit);
   }
   expect(text).toContain("Know Your Customer");
+  expect(text).toContain("It keeps a code made from it");
 });
 
 it("chooses no type of institution, and today's date in India", async () => {

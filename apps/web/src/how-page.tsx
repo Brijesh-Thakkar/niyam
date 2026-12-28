@@ -74,7 +74,10 @@ export function HowPage() {
               Render, and from there to language models that run at Cloudflare. Don’t type personal,
               customer or confidential information.
             </li>
-            <li>Niyam doesn’t store the text of your question.</li>
+            <li>
+              Niyam doesn’t store the text of your question. It keeps a code made from it, to notice
+              when the same question is sent twice. Nobody can read the question from the code.
+            </li>
             <li>
               It keeps the answer, the type of institution, the date and technical numbers for 30
               days.
