@@ -54,7 +54,7 @@ Recorded on 24 December 2026, before any answer was written or measured.
 - **One question gets at most two drafts.** The second is asked for if the first isn't valid JSON, or if a claim fails the verifier.
 - **The verifier also reads the words around a quote** in the stored paragraph: its whole sentence, and the words that introduce a list, such as "A bank shall:". Otherwise a quote could stop just before "not", and an item of a list would have no duty at all.
 - **A claim without a duty word is allowed**, such as "The limit is 5 days". A claim with one needs the same strength in the rule.
-- **Answers aren't saved yet (ANS-14).** That comes with the API route.
+- **Answers are saved by the API only (ANS-14)**, as [ADR 0007](0007-ask-page.md) describes. `make ask` saves none.
 
 ## Alternatives rejected
 
