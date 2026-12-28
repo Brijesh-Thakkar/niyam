@@ -40,7 +40,7 @@ Paste the string when it asks. Nothing appears while you type.
 ## 3. Start the API on Render
 
 1. In Render, choose **New > Blueprint** and connect this repository only. Render reads `render.yaml`.
-2. Render asks for `DATABASE_URL` and `EDGE_SIGNING_KEY`. Open the secrets file in a **graphical text editor** and copy each whole value, without its name and the `=`. Don't copy from `nano`: it hides the end of a long line, so the copy is cut off.
+2. Render asks for `DATABASE_URL`, `EDGE_SIGNING_KEY`, `WORKERS_AI_ACCOUNT_ID` and `WORKERS_AI_TOKEN`. The last two come from step 1 of "Add the Ask page to a live site" below. For the others, open the secrets file in a **graphical text editor** and copy each whole value, without its name and the `=`. Don't copy from `nano`: it hides the end of a long line, so the copy is cut off.
 3. Check the end of `DATABASE_URL`. This shows only its length and what follows the last slash, never the password:
 
    ```bash
@@ -93,6 +93,37 @@ make cloudflare-logout
 ```
 
 Keep the secrets file: `make deploy-edge` and `make smoke` need it. Don't put it in a synced folder.
+
+## Add the Ask page to a live site
+
+Do this once, in this order. The site is down between steps 3 and 6. Questions stay off at the end: they need a release in the production database, and no command puts one there yet.
+
+1. **A token for Workers AI.** In Cloudflare, open **My Profile > API Tokens** and create a custom token with one permission: **Account > Workers AI > Read**. Under **Account Resources**, include only your account. Run `make try-workers-ai` with it. If Cloudflare refuses the calls, add **Workers AI > Edit** and nothing else. Your account ID is on the overview page of **Workers & Pages**.
+2. **A Turnstile widget.** In Cloudflare, open **Turnstile** and add a widget in the mode **Managed**. Its only hostname is the site's, such as `niyam.<your-subdomain>.workers.dev`, without `https://`. Leave pre-clearance off. Note the site key and the secret key.
+3. **The database.** Check out the commit that you will merge. Point `NIYAM_SECRETS_FILE` at a new file, and run `make production-database`. It adds the new tables, and makes a new password and a new signing key.
+4. **Render.** Under **Environment**, set `DATABASE_URL` and `EDGE_SIGNING_KEY` from the new file, and add `WORKERS_AI_ACCOUNT_ID` and `WORKERS_AI_TOKEN`. Save. The old API ignores the last two. The new one refuses to start without them, and Render then keeps the old one.
+5. **Merge into `main`.** Render deploys after every check has passed. Wait until it is live.
+6. **The Worker.** Add two lines to the new secrets file, in a graphical text editor:
+
+   ```text
+   TURNSTILE_SITE_KEY=0x...
+   TURNSTILE_SECRET_KEY=0x...
+   ```
+
+   Then run `make deploy-edge API_ORIGIN=https://...`.
+
+**Expect:** `make smoke` says `Every check passed.` The page says that questions can't be asked right now, and "How it works and its limits" opens.
+
+**When questions are on,** check these by hand, because no test can: the check against bots appears, the browser's console shows no blocked address, and one question gets an answer.
+
+## Turn off the models or the rule text
+
+```bash
+make switch MODEL_CALLS=off
+make switch RULE_TEXT=off
+```
+
+It asks for the owner's connection string from Neon, with connection pooling off. The change works at once. Use `RULE_TEXT=off` if RBI objects (LAW-05). `make switch` alone shows both.
 
 ## Roll back
 
