@@ -31,7 +31,7 @@ RUN := $(UV) run --locked --all-packages
 .PHONY: setup setup-python setup-web fmt lint format-check types test \
 	web-lint web-format-check web-types web-test check secrets workflows audit \
 	api-demo web-build site-demo dev \
-	production-database cloudflare-login cloudflare-logout deploy-edge smoke \
+	production-database switch cloudflare-login cloudflare-logout deploy-edge smoke \
 	rbi-access fetch ingest originals parse \
 	release-build release-review release-approve release-publish release-rollback release-status \
 	show check-dates check-questions review-questions export-questions try-workers-ai kaggle-notebook \
@@ -104,6 +104,12 @@ dev: web-build ## Run the same programs at http://127.0.0.1:8787 until Ctrl-C
 
 production-database: ## Prepare the production database, in your own terminal
 	@$(RUN) python apps/api/devtools/production_database.py
+
+# Both names are passed through the environment, so nothing typed becomes part of a command.
+switch: export MODEL_CALLS := $(value MODEL_CALLS)
+switch: export RULE_TEXT := $(value RULE_TEXT)
+switch: ## Turn MODEL_CALLS=on|off or RULE_TEXT=on|off in production, or show both
+	@$(RUN) python apps/api/devtools/switch.py
 
 cloudflare-login: ## Let this repository's wrangler deploy to your Cloudflare account
 	@$(RUN) python apps/api/devtools/edge.py login
