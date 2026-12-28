@@ -21,13 +21,7 @@ from pathlib import Path
 from sqlalchemy import URL, create_engine
 from sqlalchemy.pool import NullPool
 
-from answer_setup import (
-    drafts_cost,
-    most_for_an_answer,
-    read_floor,
-    search_cost,
-    usual_for_an_answer,
-)
+from answer_setup import read_floor
 from certificates import trusted_certificates
 from cloudflare_account import ask_account, open_connection
 from eval_search import DATA, Remembering
@@ -36,8 +30,15 @@ from niyam_answers.answer import Answered, Answerer
 from niyam_answers.chat import CHECKER_MODEL, WRITER_MODEL, ModelFailedError, Usage
 from niyam_answers.prompts import PROMPTS
 from niyam_answers.writer import Request, Writer, write_unchecked
+from niyam_api.answer_cost import (
+    drafts_cost,
+    most_for_an_answer,
+    search_cost,
+    usual_for_an_answer,
+)
+from niyam_api.floor import pieces_sha256
 from niyam_api.migrate import upgrade
-from niyam_core.canonical import sha256_of
+from niyam_api.workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi
 from niyam_core.clock import Clock, SystemClock
 from niyam_core.embedding import EMBEDDING_MODEL
 from niyam_corpus.originals import Originals
@@ -65,7 +66,6 @@ from private_errors import PrivateErrors, SafeError
 from private_input import require_terminal
 from processes import stop_cleanly_on_signals
 from secrets_file import REPOSITORY
-from workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi
 
 FULL, PLAIN = "full system", "plain RAG"
 MEANING = {
@@ -293,7 +293,7 @@ def results(
         "corpus": {
             "sources": prepared.content.manifest["sources"],
             "pieces": len(prepared.pieces),
-            "pieces_sha256": pieces_sha256(prepared),
+            "pieces_sha256": pieces_sha256(prepared.pieces),
         },
         "models": {
             "embedding": EMBEDDING_MODEL,
@@ -342,11 +342,6 @@ def _system(
             "neurons_estimated": round(run.usage.neurons, 1),
         },
     }
-
-
-def pieces_sha256(prepared: Prepared) -> str:
-    """Name the exact pieces. A floor for other pieces means nothing."""
-    return sha256_of(sorted(piece.sha256 for piece in prepared.pieces))
 
 
 def _write(file: Path, content: object, secrets: Sequence[str]) -> None:
@@ -454,7 +449,7 @@ def _fixed_floor(places: Places, prepared: Prepared, *, is_test: bool) -> float 
     floor = read_floor(places.floor)
     if floor is None:
         raise SafeError("The floor isn't fixed. Run SPLIT=development first")
-    if floor.pieces_sha256 != pieces_sha256(prepared):
+    if floor.pieces_sha256 != pieces_sha256(prepared.pieces):
         raise SafeError("The floor was measured with other pieces of the rules.")
     if not is_test:
         print("A test run was started before, so the floor stays as it is.")
@@ -469,7 +464,7 @@ def _floor_config(
         "rule": RULE,
         "embedding_model": EMBEDDING_MODEL,
         "reranker": RERANKER,
-        "pieces_sha256": pieces_sha256(prepared),
+        "pieces_sha256": pieces_sha256(prepared.pieces),
         "development_questions_sha256": labels_sha256(questions),
     }
 

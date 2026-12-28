@@ -14,6 +14,7 @@ from functools import partial
 
 from addresses import https_origin
 from certificates import trusted_certificates
+from checks import META, Checks
 from edge import signing_key
 from fake_edge import signed_headers
 from http_client import Reply, exchange
@@ -21,7 +22,6 @@ from niyam_api.signing import RequestParts
 from niyam_core.clock import SystemClock
 from private_errors import PrivateErrors, SafeError
 from secrets_file import REPOSITORY
-from site_demo import META, Checks
 
 # The build writes this file from the Worker's own list of headers (SEC-17).
 HEADERS_FILE = REPOSITORY / "apps" / "web" / "dist" / "_headers"

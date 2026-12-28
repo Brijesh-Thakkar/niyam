@@ -4,7 +4,7 @@ Niyam is a copilot for Reserve Bank of India (RBI) rules. It is designed to answ
 
 > **Notice:** This is a student project. It is not affiliated with RBI, and it is not legal advice.
 
-**Status: in development.** An early version of [the site](https://niyam.brijesh-thakkar.workers.dev) is live. It only shows whether the service works: it can't answer questions yet, and there are no results. The full plan is in [docs/PRD.md](docs/PRD.md).
+**Status: in development.** An early version of [the site](https://niyam.brijesh-thakkar.workers.dev) is live. The code has a page to ask questions, but the live site doesn't answer any yet: its database holds no rules. There are no results yet. The full plan is in [docs/PRD.md](docs/PRD.md).
 
 ## Run the checks
 
@@ -35,7 +35,11 @@ The Makefile uses `.cache/bin/uv` and `.cache/node/bin/node` if they exist, othe
 make dev      # http://127.0.0.1:8787, until Ctrl-C
 ```
 
-This builds the page, then starts it with the Worker, the API and a temporary Postgres. It makes a new signing key each time, so it needs no settings and no Cloudflare account.
+This builds the page, then starts it with the Worker, the API and Postgres. It makes a new signing key each time, so it needs no settings and no Cloudflare account. Your browser needs the internet, because the check against bots comes from Cloudflare, with its published test keys.
+
+It is a **demo**: the rules are invented, a fake model answers, and every page says so. Try "What is the fee for a late book?". The deployed API can't run this way.
+
+For the builder: with `WORKERS_AI_ACCOUNT_ID` and `WORKERS_AI_TOKEN` in the environment, `make dev` asks the real models about the live release on this computer. That uses neurons.
 
 ## Run the API
 
@@ -110,7 +114,7 @@ Three limits to know about:
 
 ## Search the rules
 
-This is the part that finds the evidence. No page of the site searches yet.
+This is the part that finds the evidence.
 
 1. **One filter runs first.** It takes a release, a type of institution and a date, and returns the parts in force. Every other step refuses to run without its result. A rule that starts later gives only the note "this changes on" and its date.
 2. **Two searches** give 50 pieces each: by meaning (pgvector) and by words (BM25). Their rankings are merged, and a second model reranks the best 40.
@@ -136,7 +140,7 @@ Three limits to know about:
 
 ## Answer a question
 
-`packages/answers` answers from that evidence. It works on the builder's computer only: the API has no route for it yet, and nothing is measured yet.
+`packages/answers` answers from that evidence. Nothing is measured yet.
 
 1. **The question is checked first**, before any model sees it. Personal data stops it: a PAN, an Aadhaar, card, account or phone number, or an email address. If it names another type of institution than the chosen one, Niyam asks which one is meant.
 2. **A floor refuses** if the best score of the reranker is too low.
@@ -162,6 +166,21 @@ Four limits to know about:
 - **Personal data is found by its pattern.** A name isn't noticed.
 
 `make eval-answers` compares the full system with plain RAG, which has the same writer but no filter, floor, verifier or support check. It writes counts and IDs only. Each run on the test questions is logged in `results/v0.1/test-runs.jsonl`, also one that fails.
+
+## The Ask page
+
+A visitor chooses a type of institution, a date and a question. The page shows an AI-written summary beside the exact paragraphs, and which checks passed. A refusal says why, and shows the closest paragraphs. [ADR 0007](docs/adr/0007-ask-page.md) has the decisions.
+
+- **Limits:** 5 questions for each visitor in an hour, 40 a day for everyone, and 8,000 neurons a day.
+- **Privacy:** the question's text is never stored or logged. Answers are deleted after 30 days, and the keyed hash of a visitor's address after a day. Both are deleted when the API is next used after that time.
+- **Bots:** the Worker checks a Turnstile token with Cloudflare, and the API accepts each token once.
+- **Two switches,** for the builder. They work at once, and need no deployment:
+
+```bash
+make switch                    # show both
+make switch MODEL_CALLS=off    # no question reaches a model
+make switch RULE_TEXT=off      # no rule text on the site, and no summaries
+```
 
 ## Check the test questions
 

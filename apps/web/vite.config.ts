@@ -22,5 +22,8 @@ export default defineConfig({
     // The Content Security Policy doesn't allow data: addresses.
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
+    rolldownOptions: {
+      input: ["index.html", "how-it-works.html"].map((name) => `${import.meta.dirname}/${name}`),
+    },
   },
 });

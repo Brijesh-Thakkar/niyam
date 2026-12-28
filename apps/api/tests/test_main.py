@@ -1,6 +1,7 @@
 """Tests for the start command."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -9,6 +10,7 @@ from fastapi import FastAPI
 
 from niyam_api.__main__ import main
 from niyam_api.settings import EXAMPLE_SIGNING_KEY
+from processes import INVENTED_MODELS
 
 pytestmark = pytest.mark.usefixtures("restore_logging")
 
@@ -23,8 +25,10 @@ def served(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     monkeypatch.setattr(
         uvicorn, "run", lambda app, **options: calls.append({"app": app, **options})
     )
-    for name in ("EDGE_SIGNING_KEY_PREVIOUS", "API_HOST", "PORT"):
+    for name in ("EDGE_SIGNING_KEY_PREVIOUS", "API_HOST", "PORT", "ANSWER_FLOOR_FILE"):
         monkeypatch.delenv(name, raising=False)
+    for name, value in INVENTED_MODELS.items():
+        monkeypatch.setenv(name, value)
     monkeypatch.setenv("EDGE_SIGNING_KEY", KEY)
     monkeypatch.setenv("DATABASE_URL", DATABASE)
     return calls
@@ -40,6 +44,25 @@ def test_it_serves_on_this_machine_only_by_default(served: list[dict[str, Any]])
     assert options["proxy_headers"] is False
 
 
+def test_a_floor_that_cannot_be_read_stops_the_start(
+    served: list[dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    file = tmp_path / "answers.json"
+    monkeypatch.setenv("ANSWER_FLOOR_FILE", str(file))
+    main()
+    assert len(served) == 1
+    assert "no floor, so no question is taken" in capsys.readouterr().out
+
+    file.write_text("{}")
+    with pytest.raises(SystemExit):
+        main()
+    assert len(served) == 1
+    assert "answers.json can't be read" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize(
     ("name", "value"),
     [
@@ -48,10 +71,22 @@ def test_it_serves_on_this_machine_only_by_default(served: list[dict[str, Any]])
         ("EDGE_SIGNING_KEY", "ab" * 32),
         ("EDGE_SIGNING_KEY", EXAMPLE_SIGNING_KEY),
         ("EDGE_SIGNING_KEY_PREVIOUS", "ab" * 32),
+        ("WORKERS_AI_ACCOUNT_ID", ""),
+        ("WORKERS_AI_TOKEN", ""),
         ("DATABASE_URL", ""),
         ("DATABASE_URL", "mysql://niyam_api:hunter2@localhost/niyam"),
     ],
-    ids=["missing", "short", "repeated", "example", "bad previous", "no database", "not postgres"],
+    ids=[
+        "missing",
+        "short",
+        "repeated",
+        "example",
+        "bad previous",
+        "no account",
+        "no token",
+        "no database",
+        "not postgres",
+    ],
 )
 def test_it_does_not_start_with_a_bad_secret(
     served: list[dict[str, Any]],

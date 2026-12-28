@@ -6,12 +6,15 @@ https://developers.cloudflare.com/workers-ai/platform/errors/, read on 23 Decemb
 
 import http.client
 import json
+import ssl
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 HOST = "api.cloudflare.com"
 TIMEOUT_SECONDS = 120
+ANSWER_TIMEOUT_SECONDS = 40
+"""For one call while a visitor waits."""
 MAX_REPLY_BYTES = 4 * 1024 * 1024
 NEURON_LIMIT = 1_000
 FREE_NEURONS_A_DAY = 10_000
@@ -34,6 +37,10 @@ type Connect = Callable[[], http.client.HTTPConnection]
 
 class CallsStoppedError(Exception):
     """No more calls make sense. The message is written here and holds no secret."""
+
+
+class QuotaUsedUpError(CallsStoppedError):
+    """Cloudflare says that today's free neurons are used up."""
 
 
 @dataclass(frozen=True)
@@ -114,7 +121,7 @@ class WorkersAi:
         if status == 401 or (status == 403 and MODEL_NEEDS_PAID_PLAN not in codes):
             raise CallsStoppedError("Cloudflare refused the account ID or the token")
         if DAILY_ALLOCATION_USED in codes:
-            raise CallsStoppedError("today's free neurons are used up")
+            raise QuotaUsedUpError("today's free neurons are used up")
         return Outcome(
             model, seconds, status, problem, codes, result, tokens_in, tokens_out, used, basis
         )
@@ -138,6 +145,16 @@ class WorkersAi:
             return None, b""
         finally:
             connection.close()
+
+
+def visitor_service(account: str, token: str) -> Callable[[float], WorkersAi]:
+    """Return what makes a service for one question, with the most neurons that it may use."""
+    context = ssl.create_default_context()
+
+    def connect() -> http.client.HTTPConnection:
+        return http.client.HTTPSConnection(HOST, timeout=ANSWER_TIMEOUT_SECONDS, context=context)
+
+    return lambda limit: WorkersAi(account, token, connect, limit)
 
 
 def _read(status: int | None, reply: bytes) -> tuple[str, list[int], object]:

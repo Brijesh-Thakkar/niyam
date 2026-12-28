@@ -3,9 +3,18 @@ import axe from "axe-core";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { App } from "../src/app.tsx";
+import { HowPage } from "../src/how-page.tsx";
 
-const META = { service: "niyam-api", today_ist: "2026-12-23", database: "ok", release: null };
+const META = {
+  service: "niyam-api",
+  today_ist: "2026-12-23",
+  database: "ok",
+  release: null,
+  takes_questions: false,
+  questions_left_today: 16,
+  is_demo: false,
+  turnstile_site_key: null,
+};
 const working = () => Response.json(META);
 const waking = () => Response.json({ error: { code: "waking" } }, { status: 503 });
 const forever = () => new Promise<Response>(() => undefined);
@@ -36,24 +45,9 @@ function expectStatus(icon: string, text: RegExp): void {
 
 const tryAgain = () => screen.queryByRole("button", { name: "Try again" });
 
-it("shows everything except the status without the API", async () => {
-  api.mockImplementation(forever);
-  render(<App />);
-  await pass(0);
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Niyam");
-  const page = document.body.textContent;
-  expect(page).toContain("In development");
-  expect(page).toContain("This is a student project.");
-  expect(page).toContain("not affiliated with RBI");
-  expect(page).toContain("not legal advice");
-  expect(page).toContain("No rules are loaded yet");
-  expectStatus("checking", /^Checking/);
-  expect(tryAgain()).toBeNull();
-});
-
 it("asks for one address, without cookies", async () => {
   api.mockImplementation(forever);
-  render(<App />);
+  render(<HowPage />);
   await pass(0);
   expect(api).toHaveBeenCalledTimes(1);
   expect(api.mock.lastCall?.[0]).toBe("/api/v1/meta");
@@ -62,7 +56,7 @@ it("asks for one address, without cookies", async () => {
 
 it("shows that the service works, with the date in India", async () => {
   api.mockResolvedValue(working());
-  render(<App />);
+  render(<HowPage />);
   await pass(0);
   expectStatus("working", /is working.*23 December 2026/);
   await pass(600);
@@ -73,7 +67,7 @@ it("waits for a service that is waking up", async () => {
   api.mockImplementationOnce(() => Promise.resolve(waking()));
   api.mockImplementationOnce(() => Promise.resolve(waking()));
   api.mockImplementation(() => Promise.resolve(working()));
-  render(<App />);
+  render(<HowPage />);
   await pass(0);
   expectStatus("waking", /about a minute/);
   await pass(2);
@@ -89,7 +83,7 @@ it("tries for 90 seconds with growing gaps, then stops", async () => {
     times.push((performance.now() - started) / 1000);
     return Promise.resolve(waking());
   });
-  render(<App />);
+  render(<HowPage />);
   await pass(89);
   expectStatus("waking", /about a minute/);
   await pass(1);
@@ -106,7 +100,7 @@ it("starts no try after 90 seconds when each one is slow", async () => {
     await new Promise((resolve) => setTimeout(resolve, 10_000));
     return waking();
   });
-  render(<App />);
+  render(<HowPage />);
   await pass(300);
   expectStatus("unavailable", /unavailable/);
   expect(times).toEqual([0, 12, 25, 40, 58, 80]);
@@ -124,7 +118,7 @@ it.each<[string, () => Promise<Response>]>([
   ["unexpected fields", () => Promise.resolve(Response.json({ ...META, extra: 1 }))],
 ])("shows that the service is unavailable after %s", async (_, answer) => {
   api.mockImplementation(answer);
-  render(<App />);
+  render(<HowPage />);
   await pass(0);
   expectStatus("unavailable", /unavailable/);
   expect(tryAgain()).not.toBeNull();
@@ -139,7 +133,7 @@ it("gives up on a request that never ends", async () => {
         });
       }),
   );
-  render(<App />);
+  render(<HowPage />);
   await pass(14);
   expectStatus("checking", /^Checking/);
   await pass(1);
@@ -149,7 +143,7 @@ it("gives up on a request that never ends", async () => {
 it("tries again when asked, and keeps the keyboard's place", async () => {
   api.mockImplementationOnce(() => Promise.reject(new TypeError("Failed to fetch")));
   api.mockImplementationOnce(forever);
-  render(<App />);
+  render(<HowPage />);
   await pass(0);
   const button = tryAgain();
   if (!button) throw new Error("there is no button");
@@ -163,7 +157,7 @@ it("tries again when asked, and keeps the keyboard's place", async () => {
 
 it("stops asking when it leaves the page", async () => {
   api.mockImplementation(() => Promise.resolve(waking()));
-  const { unmount } = render(<App />);
+  const { unmount } = render(<HowPage />);
   await pass(0);
   unmount();
   await pass(600);
@@ -176,7 +170,7 @@ it("changes the same live region, so that screen readers announce it", async () 
   api.mockImplementation(() => Promise.resolve(working()));
   render(
     <StrictMode>
-      <App />
+      <HowPage />
     </StrictMode>,
   );
   const region = screen.getByRole("status");
@@ -192,7 +186,7 @@ it.each<[string, () => Promise<Response>]>([
   ["unavailable", () => Promise.reject(new TypeError("Failed to fetch"))],
 ])("has no accessibility faults that axe can find while %s", async (icon, answer) => {
   api.mockImplementation(answer);
-  render(<App />);
+  render(<HowPage />);
   await pass(0);
   expectStatus(icon, /./);
   vi.useRealTimers();

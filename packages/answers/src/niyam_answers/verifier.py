@@ -13,7 +13,13 @@ from niyam_answers.draft import MOST_WORDS, Draft, DraftClaim
 from niyam_answers.duty import wrong_duties
 from niyam_answers.exact import Span, find
 from niyam_answers.exceptions import missing_exceptions
-from niyam_answers.rule_text import around, introductions, narrowest, sentences
+from niyam_answers.rule_text import (
+    around,
+    introductions,
+    narrowest,
+    not_in_force,
+    sentences,
+)
 from niyam_answers.stated_values import values_not_in
 from niyam_retrieval.corpus import Corpus, Part, Scope, in_force
 
@@ -171,7 +177,9 @@ class Verifier:
         if part is None or span is None or find(words, passage.text) is None:
             reason = f'"{words[:300]}" isn\'t an exact part of {label}.'
             return None, Failure(Row.QUOTE, reason)
-        if self._scope.parts.get(part.paragraph_id) != part:
+        if self._scope.parts.get(part.paragraph_id) != part or any(
+            one.start < span.end and span.start < one.end for one in not_in_force(self._scope, part)
+        ):
             reason = f"{label} isn't in force for this type of institution on this date."
             return None, Failure(Row.SCOPE, reason)
         return Citation(*narrowest(self._scope, part, span)), None

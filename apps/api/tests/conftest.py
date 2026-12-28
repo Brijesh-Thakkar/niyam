@@ -7,6 +7,7 @@ from collections.abc import Iterator
 import pytest
 from sqlalchemy import URL, make_url
 
+from fake_release import FakeRelease, fake_release
 from local_postgres import DatabaseUrls, allow_api_login, local_postgres, new_database
 from niyam_api.migrate import upgrade
 
@@ -35,6 +36,20 @@ def database(empty_database: DatabaseUrls) -> DatabaseUrls:
     upgrade(empty_database.owner)
     allow_api_login(empty_database.superuser)
     return empty_database
+
+
+@pytest.fixture(scope="module")
+def one_release(postgres: URL, tmp_path_factory: pytest.TempPathFactory) -> Iterator[FakeRelease]:
+    """Making a release takes a moment, so the tests of one file share it."""
+    with fake_release(postgres, tmp_path_factory.mktemp("data")) as release:
+        yield release
+
+
+@pytest.fixture
+def live(one_release: FakeRelease) -> FakeRelease:
+    """A live release that nobody has asked about yet."""
+    one_release.forget_questions()
+    return one_release
 
 
 @pytest.fixture

@@ -13,7 +13,7 @@ async function rawHtmlErrors(code: string): Promise<string[]> {
     cwd: root,
     ruleFilter: ({ ruleId }) => ruleId === "no-restricted-syntax",
   });
-  const [result] = await eslint.lintText(code, { filePath: `${root}/apps/web/src/app.tsx` });
+  const [result] = await eslint.lintText(code, { filePath: `${root}/apps/web/src/layout.tsx` });
   return result?.messages.map(({ message }) => message) ?? [];
 }
 

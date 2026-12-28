@@ -8,9 +8,9 @@ import http.client
 import re
 import ssl
 
+from niyam_api.workers_ai import HOST, TIMEOUT_SECONDS
 from private_errors import SafeError
 from private_input import ask_hidden
-from workers_ai import HOST, TIMEOUT_SECONDS
 
 
 def ask_account() -> tuple[str, str]:

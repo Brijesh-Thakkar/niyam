@@ -120,6 +120,16 @@ def test_a_reference_and_a_definition_are_added(search: Search) -> None:
     assert result.unresolved == ("clause (9) of paragraph 4",)
 
 
+def test_each_question_can_have_its_own_service(search: Search) -> None:
+    models = FakeModels()
+    own = search.with_service(models)
+
+    assert own.corpus is search.corpus
+    own.find("What is the fee for a day?", BANKS, TODAY)
+    assert [model for model, _ in models.asked] == [BGE_M3, RERANKER]
+    assert search.with_service(FakeModels(broken=BGE_M3)) is not search
+
+
 def test_what_does_not_fit_is_named(search: Search, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("niyam_retrieval.search.CONTEXT_LIMIT", 5)
     scope = in_force(search.corpus, BANKS, TODAY)

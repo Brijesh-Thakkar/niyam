@@ -19,6 +19,7 @@ from local_postgres import DatabaseUrls
 from niyam_api.database import Database
 from niyam_api.settings import Settings
 from private_errors import PrivateErrors, SafeError
+from processes import INVENTED_MODELS
 from production_database import Progress, owner_address, pooled_address, set_up
 
 FAKE_PASSWORD = "fake-owner-password"  # noqa: S105
@@ -68,6 +69,8 @@ def test_it_works_from_start_to_finish(
     # The API accepts both values, and the address works.
     settings = Settings(
         edge_signing_key=values["EDGE_SIGNING_KEY"],  # type: ignore[arg-type]
+        workers_ai_account_id=INVENTED_MODELS["WORKERS_AI_ACCOUNT_ID"],  # type: ignore[arg-type]
+        workers_ai_token=INVENTED_MODELS["WORKERS_AI_TOKEN"],  # type: ignore[arg-type]
         database_url=values["DATABASE_URL"],  # type: ignore[arg-type]
     )
     database = Database(settings.database_url.get_secret_value())

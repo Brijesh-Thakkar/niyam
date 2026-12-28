@@ -18,10 +18,10 @@ import pytest
 
 import private_input
 import try_workers_ai
+from niyam_api.workers_ai import CallsStoppedError, WorkersAi
 from niyam_core.clock import FixedClock
 from private_errors import SafeError
 from try_workers_ai import ANSWER_SCHEMA, QUESTION, RIGHT_PARAGRAPH, RULE, Answer
-from workers_ai import CallsStoppedError, WorkersAi
 
 ACCOUNT = "0123456789abcdef" * 2
 TOKEN = "fake-token-" + "x" * 29

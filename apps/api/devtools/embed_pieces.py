@@ -16,6 +16,7 @@ from pathlib import Path
 
 from certificates import trusted_certificates
 from cloudflare_account import ask_account, open_connection
+from niyam_api.workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi, worst_case
 from niyam_core.embedding import MODELS
 from niyam_corpus.originals import Originals
 from niyam_corpus.pages import RELEASED
@@ -28,7 +29,6 @@ from niyam_retrieval.vectors import VectorStore
 from private_errors import PrivateErrors, SafeError
 from private_input import require_terminal
 from secrets_file import REPOSITORY
-from workers_ai import FREE_NEURONS_A_DAY, CallsStoppedError, WorkersAi, worst_case
 
 DATA = REPOSITORY / "data"
 

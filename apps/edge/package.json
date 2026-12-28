@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./meta": "./src/meta.ts",
+    "./question": "./src/question.ts",
     "./security-headers": "./src/security-headers.ts"
   },
   "devDependencies": {

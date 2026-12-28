@@ -20,6 +20,8 @@ WORKDIR /build
 COPY . .
 # --locked fails if uv.lock is out of date, and uv checks the hash of every package in it.
 RUN uv sync --locked --no-dev --no-editable --package niyam-api
+# numpy brings its own tests, and the image needs none. The folder of the floor can be missing.
+RUN find /opt/niyam \( -name tests -o -name conftest.py \) -prune -exec rm -rf {} + && mkdir -p config
 
 FROM base
 # The base image includes pip, and a copy of it inside ensurepip. The API needs neither.
@@ -27,11 +29,13 @@ RUN rm -rf /usr/local/bin/pip* \
     /usr/local/lib/python3.14/site-packages/pip* \
     /usr/local/lib/python3.14/ensurepip
 COPY --from=build /opt/niyam /opt/niyam
+COPY --from=build /build/config /opt/niyam-config
 # The Postgres driver has its own OpenSSL, which looks for certificates in another place.
 ENV PATH=/opt/niyam/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    ANSWER_FLOOR_FILE=/opt/niyam-config/answers-v0.1.json
 WORKDIR /
 USER 10001:10001
 CMD ["python", "-m", "niyam_api"]

@@ -23,3 +23,7 @@ services:
         sync: false
       - key: EDGE_SIGNING_KEY
         sync: false
+      - key: WORKERS_AI_ACCOUNT_ID
+        sync: false
+      - key: WORKERS_AI_TOKEN
+        sync: false

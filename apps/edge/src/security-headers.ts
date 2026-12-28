@@ -1,3 +1,6 @@
+/** Cloudflare's check against bots: a script, and the frame that it opens. Nothing else (SEC-27). */
+const TURNSTILE = "https://challenges.cloudflare.com";
+
 /**
  * The security headers for every response (SEC-17). This is their only source: the Worker sets
  * them in code, and the build of apps/web writes them to the `_headers` file for static files.
@@ -5,7 +8,8 @@
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Content-Security-Policy": [
     "default-src 'none'",
-    "script-src 'self'",
+    `script-src 'self' ${TURNSTILE}`,
+    `frame-src ${TURNSTILE}`,
     "style-src 'self'",
     "img-src 'self'",
     "font-src 'self'",

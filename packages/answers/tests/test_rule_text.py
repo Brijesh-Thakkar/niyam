@@ -1,6 +1,7 @@
 """Tests for the words around a quote. Every rule is invented."""
 
 from dataclasses import replace
+from datetime import date
 
 import pytest
 
@@ -9,10 +10,12 @@ from niyam_answers.rule_text import (
     around,
     introductions,
     narrowest,
+    not_in_force,
     own_text,
     sentences,
     without_labels,
 )
+from niyam_corpus.dates import Basis, BasisKind, Dates
 from niyam_retrieval.corpus import Scope, in_force
 from verifier_set import ENTITIES, invented_corpus
 
@@ -141,3 +144,15 @@ def test_a_paragraph_without_a_lead_introduces_nothing() -> None:
     scope = changed({"town-2025/4": item, "town-2025/4(1)": item})
 
     assert list(introductions(scope, scope.parts["town-2025/4(1)"], Span(4, 8))) == []
+
+
+def test_a_part_that_does_not_apply_is_found_inside_the_larger_one(scope: Scope) -> None:
+    outer, inner = scope.parts["town-2025/4"], scope.parts["town-2025/4(2)"]
+    assert not_in_force(scope, outer) == ()
+
+    later = replace(inner, dates=Dates(date(2030, 1, 1), Basis(BasisKind.STATED, ())))
+    corpus = replace(scope.corpus, parts={**scope.corpus.parts, inner.sha256: later})
+    then = in_force(corpus, scope.entity, scope.day)
+
+    (hidden,) = not_in_force(then, then.parts["town-2025/4"])
+    assert hidden.of(outer.text) == inner.text

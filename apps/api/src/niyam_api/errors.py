@@ -14,9 +14,28 @@ MESSAGES = {
 }
 
 
-def error_response(status: int, request_id: str) -> JSONResponse:
+REFUSED = {
+    "asking_is_off": (503, "Questions can't be asked right now."),
+    "bot_check_failed": (403, "The check against bots must be done again."),
+    "key_reused": (409, "This key belongs to another question."),
+}
+
+
+class Refused(Exception):
+    """A question that isn't taken. The page explains each code in its own words."""
+
+    def __init__(self, code: str) -> None:
+        """Take a code from ``REFUSED``, so nothing that was sent can be in it."""
+        super().__init__(code)
+        self.code = code
+        self.status, self.message = REFUSED[code]
+
+
+def error_response(status: int, request_id: str, refused: Refused | None = None) -> JSONResponse:
     """Build the response for a status. The text is fixed, so it can't leak anything."""
     code, message = MESSAGES.get(status, MESSAGES[500] if status >= 500 else MESSAGES[400])
+    if refused:
+        code, message = refused.code, refused.message
     return JSONResponse(
         {"error": {"code": code, "message": message, "request_id": request_id}}, status_code=status
     )

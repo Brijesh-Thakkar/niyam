@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 
-from sqlalchemy import URL, Connection, create_engine, event, make_url, text
+from sqlalchemy import URL, Connection, Engine, create_engine, event, make_url, text
 from sqlalchemy.exc import ArgumentError, InterfaceError, OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
@@ -78,6 +78,11 @@ class Database:
             },
         )
         event.listen(self._engine, "begin", _limit_statements)
+
+    @property
+    def engine(self) -> Engine:
+        """For the search, which only reads. Its statements have the same time limit."""
+        return self._engine
 
     @contextmanager
     def transaction(self) -> Iterator[Connection]:

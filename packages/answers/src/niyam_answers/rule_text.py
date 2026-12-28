@@ -81,6 +81,21 @@ def introductions(scope: Scope, part: Part, span: Span) -> Iterator[str]:
         child = parent
 
 
+def not_in_force(scope: Scope, part: Part) -> tuple[Span, ...]:
+    """Find the numbered parts inside a text that don't apply on this day.
+
+    The text of a part repeats the parts inside it, and one of them can start later or have ended.
+    """
+    found = set()
+    for other in scope.corpus.parts.values():
+        if other.paragraph_id.startswith(f"{part.paragraph_id}("):
+            now = scope.parts.get(other.paragraph_id)
+            start = part.text.find(other.text)
+            if start >= 0 and (now is None or now.text not in part.text):
+                found.add(Span(start, start + len(other.text)))
+    return tuple(sorted(found))
+
+
 def _last_sentence(text: str) -> str:
     text = text.strip()
     return sentences(text, Span(len(text) - 1, len(text)))

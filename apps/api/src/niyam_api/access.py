@@ -17,6 +17,8 @@ ACCESS_RULES: dict[tuple[str, str], Access] = {
     ("GET", "/healthz"): Access.UNSIGNED,
     ("GET", "/readyz"): Access.SIGNED,
     ("GET", "/api/v1/meta"): Access.SIGNED,
+    ("POST", "/api/v1/questions"): Access.SIGNED,
+    ("GET", "/api/v1/answers/{answer_id}"): Access.SIGNED,
 }
 
 

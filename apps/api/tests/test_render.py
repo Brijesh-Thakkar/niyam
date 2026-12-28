@@ -34,6 +34,8 @@ def test_secrets_are_named_but_have_no_value() -> None:
         {"key": "API_HOST", "value": "0.0.0.0"},  # noqa: S104 - inside the container
         {"key": "DATABASE_URL", "sync": False},
         {"key": "EDGE_SIGNING_KEY", "sync": False},
+        {"key": "WORKERS_AI_ACCOUNT_ID", "sync": False},
+        {"key": "WORKERS_AI_TOKEN", "sync": False},
     ]
     assert "MIGRATION_DATABASE_URL" not in TEXT
     assert "postgres" not in TEXT
