@@ -15,11 +15,16 @@ class Reply:
 
 
 def get(
-    port: int, path: str, headers: Mapping[str, str] | None = None, *, method: str = "GET"
+    port: int,
+    path: str,
+    headers: Mapping[str, str] | None = None,
+    *,
+    method: str = "GET",
+    body: bytes | None = None,
 ) -> Reply:
     """Send one request to 127.0.0.1. The path is sent exactly as given."""
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
-    return exchange(connection, path, headers, method=method)
+    return exchange(connection, path, headers, method=method, body=body)
 
 
 def exchange(
@@ -28,10 +33,11 @@ def exchange(
     headers: Mapping[str, str] | None = None,
     *,
     method: str = "GET",
+    body: bytes | None = None,
 ) -> Reply:
     """Send one request on this connection, then close it."""
     try:
-        connection.request(method, path, headers=dict(headers or {}))
+        connection.request(method, path, body=body, headers=dict(headers or {}))
         response = connection.getresponse()
         return Reply(
             status=response.status,

@@ -93,6 +93,9 @@ api-demo: ## Run the API and Postgres for a moment, and show signed and unsigned
 web-build:
 	$(NPM) run --silent build
 
+# Where the invented rules and the fake model are.
+site-demo dev: export PYTHONPATH := packages/corpus/devtools:packages/retrieval/devtools
+
 site-demo: web-build ## Run the page, Worker, API and Postgres for a moment, and check them
 	$(RUN) python apps/api/devtools/site_demo.py
 

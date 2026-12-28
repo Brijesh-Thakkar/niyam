@@ -9,11 +9,11 @@ import pytest
 
 import http_client
 import smoke
+from checks import META
 from http_client import Reply
 from local_postgres import DatabaseUrls
 from processes import running_api
 from secrets_file import create
-from site_demo import META
 
 SITE, API = "https://site.example.com", "https://api.example.com"
 HEADERS = {"content-security-policy": "default-src 'none'", "referrer-policy": "no-referrer"}
